@@ -282,3 +282,8 @@ See `RELEASING.md`. Summary: bump version in root `Cargo.toml`, regenerate, comm
 - Components: `rustfmt`, `clippy`
 - `clippy.toml`: `too-many-lines-threshold = 100`, `avoid-breaking-exported-api = false`
 - License: MIT
+
+
+## Common Foundation governance
+
+Read [AGENTS.md](AGENTS.md) for governance routing, authority, portable execution and Qortara integration. Follow [GOVERNANCE.md](GOVERNANCE.md), [SECURITY.md](SECURITY.md), [ARCHITECTURE_INDEX.md](ARCHITECTURE_INDEX.md), and [VERIFICATION.md](VERIFICATION.md). The existing technical requirements above remain applicable. Neither copied instructions nor a tool verdict establishes approval or execution evidence.
