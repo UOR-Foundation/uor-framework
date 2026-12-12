@@ -1,6 +1,6 @@
-![UOR Framework provisional banner: ontology, generation, and conformance. Placeholder not approved.](assets/readme-banner-PLACEHOLDER.png)
+![UOR Framework: Universal Object Reference](assets/readme-banner.webp)
 
-*Illustrative placeholder artwork, pending UOR Foundation brand approval.*
+[PNG banner fallback](assets/readme-banner.png)
 
 # UOR Framework
 
@@ -37,6 +37,8 @@ This repository implements the [UOR Foundation](https://uor.foundation/) framewo
 UOR defines a foundation and provides tooling for it. **It does not mean every other system already supports UOR, or that every use of the framework has been formally verified.** Verification claims are limited to the checks and evidence actually produced.
 
 ## Get started
+
+**Start without installing:** Read the [framework overview](docs/content/overview.md), then inspect the [consumer smoke example](examples/consumer-smoke/) to see how the Rust interfaces are used. The [conformance guide](docs/content/guides/conformance.md) describes the checks that bound the implementation's claims. For executable qualification, use the source commands below.
 
 To work from the source, install Git and the Rust toolchain described in [`rust-toolchain.toml`](rust-toolchain.toml). Then run:
 
