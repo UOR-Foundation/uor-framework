@@ -1,0 +1,61 @@
+# Compiles the OOO manuscript that UOR-Foundation/ooo built before it was
+# folded into research/ooo/ (UOR-Foundation/RHA-temp#3). The old repository
+# also published each main build as a release; that step is not carried over.
+name: ooo
+on:
+  pull_request:
+    paths:
+      - "research/ooo/**"
+      - ".github/workflows/ooo.yml"
+  push:
+    branches: [main]
+    paths:
+      - "research/ooo/**"
+      - ".github/workflows/ooo.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: research/ooo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check README links
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+
+          root = pathlib.Path(".")
+          text = (root / "README.md").read_text(encoding="utf-8")
+          for target in sorted(set(re.findall(r"\[[^\]]*\]\(([^)]+)\)", text))):
+              if target.startswith(("https://", "http://", "#", "mailto:")):
+                  continue
+              path = target.split("#", 1)[0]
+              if path and not (root / path).exists():
+                  raise SystemExit(f"README target missing: {target}")
+          print("README relative links passed")
+          PY
+      - name: Install minimal TeX packages
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended
+      - name: Compile the manuscript
+        run: |
+          set -euo pipefail
+          mkdir -p pdf_output
+          pdflatex -halt-on-error -interaction=nonstopmode -output-directory=pdf_output ooo.tex
+          pdflatex -halt-on-error -interaction=nonstopmode -output-directory=pdf_output ooo.tex
+          test -s pdf_output/ooo.pdf
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ooo-pdf
+          path: research/ooo/pdf_output/ooo.pdf
+          if-no-files-found: error
+          retention-days: 7

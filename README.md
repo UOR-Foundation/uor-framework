@@ -61,6 +61,7 @@ The first command generates the framework's machine-readable artifacts. The seco
 - [How the pieces fit together](#how-the-pieces-fit-together)
 - [Documentation and evidence](#documentation-and-evidence)
 - [Citation and license](#citation-and-license)
+- [Repositories folded in](#repositories-folded-in)
 
 ## How the pieces fit together
 
@@ -87,3 +88,12 @@ permissions.
 For academic use, see [`CITATION.cff`](CITATION.cff). This repository uses the [MIT license](LICENSE).
 
 *This public-facing README is intentionally maintained by people. The technical reference is generated separately, so documentation builds do not overwrite this introduction.*
+
+## Repositories folded in
+
+These repositories now live in folders here, with their history, as part of the organization consolidation in
+[UOR-Foundation/RHA-temp#3](https://github.com/UOR-Foundation/RHA-temp/issues/3).
+
+| Folder | Came from | Source commit | Notes |
+| --- | --- | --- | --- |
+| [`research/ooo/`](research/ooo/) | [UOR-Foundation/ooo](https://github.com/UOR-Foundation/ooo) | `d288479e587d` | The OOO research manuscript (LaTeX). It keeps its own MIT `LICENSE`. The [ooo workflow](.github/workflows/ooo.yml) compiles it when the folder changes; the old per-build release step is not carried over. |
