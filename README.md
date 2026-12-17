@@ -61,6 +61,7 @@ The first command generates the framework's machine-readable artifacts. The seco
 - [How the pieces fit together](#how-the-pieces-fit-together)
 - [Documentation and evidence](#documentation-and-evidence)
 - [Citation and license](#citation-and-license)
+- [Repositories folded in](#repositories-folded-in)
 
 ## How the pieces fit together
 
@@ -87,3 +88,12 @@ permissions.
 For academic use, see [`CITATION.cff`](CITATION.cff). This repository uses the [MIT license](LICENSE).
 
 *This public-facing README is intentionally maintained by people. The technical reference is generated separately, so documentation builds do not overwrite this introduction.*
+
+## Repositories folded in
+
+These repositories now live in folders here, with their history, as part of the organization consolidation in
+[UOR-Foundation/RHA-temp#3](https://github.com/UOR-Foundation/RHA-temp/issues/3).
+
+| Folder | Came from | Source commit | Notes |
+| --- | --- | --- | --- |
+| [`profiles/uor-jcs-nfc/`](profiles/uor-jcs-nfc/) | [UOR-Foundation/uor-jcs-nfc](https://github.com/UOR-Foundation/uor-jcs-nfc) | `b7e592b3b08c` | The JSON canonicalization profile (provisional RC5 draft). It keeps its own Apache-2.0 `LICENSE` and `NOTICE`. The [uor-jcs-nfc workflow](.github/workflows/uor-jcs-nfc.yml) runs its conformance mutants when the folder changes. |
