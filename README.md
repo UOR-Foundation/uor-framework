@@ -96,4 +96,5 @@ These repositories now live in folders here, with their history, as part of the 
 
 | Folder | Came from | Source commit | Notes |
 | --- | --- | --- | --- |
+| [`profiles/uor-jcs-nfc/`](profiles/uor-jcs-nfc/) | [UOR-Foundation/uor-jcs-nfc](https://github.com/UOR-Foundation/uor-jcs-nfc) | `b7e592b3b08c` | The JSON canonicalization profile (provisional RC5 draft). It keeps its own Apache-2.0 `LICENSE` and `NOTICE`. The [uor-jcs-nfc workflow](.github/workflows/uor-jcs-nfc.yml) runs its conformance mutants when the folder changes. |
 | [`research/ooo/`](research/ooo/) | [UOR-Foundation/ooo](https://github.com/UOR-Foundation/ooo) | `d288479e587d` | The OOO research manuscript (LaTeX). It keeps its own MIT `LICENSE`. The [ooo workflow](.github/workflows/ooo.yml) compiles it when the folder changes; the old per-build release step is not carried over. |

@@ -1,0 +1,33 @@
+# Runs the checks that UOR-Foundation/uor-jcs-nfc ran before it was folded into
+# profiles/uor-jcs-nfc/ (UOR-Foundation/RHA-temp#3).
+name: uor-jcs-nfc
+on:
+  pull_request:
+    paths:
+      - "profiles/uor-jcs-nfc/**"
+      - ".github/workflows/uor-jcs-nfc.yml"
+  push:
+    branches: [main]
+    paths:
+      - "profiles/uor-jcs-nfc/**"
+      - ".github/workflows/uor-jcs-nfc.yml"
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: profiles/uor-jcs-nfc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Run the conformance mutants
+        run: |
+          cd conformance
+          PYTHONPATH=.. python run_mutants.py uor-jcs-nfc-vectors-v0.1-rc5.json
