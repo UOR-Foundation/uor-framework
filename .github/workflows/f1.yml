@@ -1,0 +1,37 @@
+# Builds the F1 Lean research library that UOR-Foundation/f1 built before it
+# was folded into research/f1/ (UOR-Foundation/RHA-temp#3), and runs its
+# mechanized-honesty audit. It still pins the `uor` package at v0.5.2 through
+# its own lake-manifest.json.
+name: f1
+on:
+  pull_request:
+    paths:
+      - "research/f1/**"
+      - ".github/workflows/f1.yml"
+  push:
+    branches: [main]
+    paths:
+      - "research/f1/**"
+      - ".github/workflows/f1.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    name: lake build and honesty audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: research/f1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the Lean toolchain named in lean-toolchain
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the library
+        run: lake build F1Square
+      - name: Mechanized-honesty audit
+        run: bash scripts/honesty_audit.sh
