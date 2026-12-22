@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-hub-engine"
+version = "0.1.0"
+description = "Project Hub content addressing and versioning engine pinned to UOR JSON addressing."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["uor-addr==0.3.0"]
+license = "MIT"
+
+[project.scripts]
+project-hub = "project_hub_engine.cli:main"
+
+[tool.setuptools]
+packages = ["project_hub_engine"]

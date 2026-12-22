@@ -1,0 +1,124 @@
+{
+  "schema": "uor-conformance/vectors/1",
+  "note": "Gates 1-7 of the comparison doc. Format gates 8-10 are a separate suite.",
+  "vector_hygiene": [
+    "Vectors are JSON-value only; any adapter that maps a JSON value to a label can run them.",
+    "Do not use `id` or `alsoKnownAs` in cross-implementation vectors intended for Hologram, because `holo-uor.mjs` strips those keys before hashing.",
+    "Gate 4 moved out of the relational suite because key-ordering divergence is only visible between implementations, not within one implementation."
+  ],
+  "absolute": [
+    {
+      "id": "A1",
+      "gate": 1,
+      "input": {
+        "foo": "bar"
+      },
+      "expect_label": "sha256:7a38bf81f383f69433ad6e900d35b3e2385593f76a7b7ab5d4355b8ba41ee24b",
+      "source": "uor-addr repository vector"
+    }
+  ],
+  "relational": [
+    {
+      "id": "R1",
+      "gate": 2,
+      "relation": "equal",
+      "a": {
+        "name": "café"
+      },
+      "b": {
+        "name": "café"
+      },
+      "why": "NFC: composed vs decomposed, in a VALUE",
+      "known_divergence": [
+        "hologram: jcs() does not call normalize('NFC')"
+      ]
+    },
+    {
+      "id": "R2",
+      "gate": 2,
+      "relation": "equal",
+      "a": {
+        "café": 1
+      },
+      "b": {
+        "café": 1
+      },
+      "why": "NFC in a KEY -- normalization must precede ordering",
+      "known_divergence": [
+        "hologram: jcs() does not call normalize('NFC')"
+      ]
+    },
+    {
+      "id": "R3",
+      "gate": 3,
+      "relation": "distinct",
+      "a": {
+        "n": "１２３"
+      },
+      "b": {
+        "n": "123"
+      },
+      "why": "NFC must NOT fold compatibility characters; NFKC would"
+    },
+    {
+      "id": "R6",
+      "gate": 5,
+      "relation": "equal",
+      "a": {
+        "n": 1
+      },
+      "b": {
+        "n": 1
+      },
+      "why": "integer identity baseline"
+    },
+    {
+      "id": "R7",
+      "gate": 5,
+      "relation": "distinct",
+      "a": {
+        "n": 1
+      },
+      "b": {
+        "n": "1"
+      },
+      "why": "number 1 and string \"1\" must never share a label"
+    }
+  ],
+  "cross_impl_only": [
+    {
+      "id": "C1",
+      "gate": 4,
+      "input": {
+        "１": 1,
+        "𝐀": 2
+      },
+      "why": "BMP U+FF11 sorts before the astral key by code point, but after it by UTF-16 code units because surrogate pairs begin at 0xD800.",
+      "note": "The two peer predictions describe observed disagreement, not interoperability.",
+      "predictions": {
+        "hologram": "diverges_from_reference",
+        "nanda": "diverges_from_reference"
+      }
+    }
+  ],
+  "must_reject": [
+    {
+      "id": "X1",
+      "gate": 6,
+      "input_raw": "{\"a\":1,\"a\":2}",
+      "why": "duplicate keys"
+    },
+    {
+      "id": "X2",
+      "gate": 6,
+      "input_raw": "{\"n\":NaN}",
+      "why": "NaN"
+    },
+    {
+      "id": "X3",
+      "gate": 6,
+      "input_raw": "{\"n\":Infinity}",
+      "why": "Infinity"
+    }
+  ]
+}

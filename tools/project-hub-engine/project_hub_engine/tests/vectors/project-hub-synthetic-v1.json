@@ -1,0 +1,74 @@
+{
+  "schema": "project-hub/vector/1",
+  "addressing": {
+    "impl": "uor-addr",
+    "version": "0.3.0",
+    "profile": "uor-addr-1"
+  },
+  "official_vector": {
+    "json_utf8": "{\"foo\":\"bar\"}",
+    "label": "sha256:7a38bf81f383f69433ad6e900d35b3e2385593f76a7b7ab5d4355b8ba41ee24b"
+  },
+  "genesis": {
+    "record": {
+      "schema": "project-hub/genesis/1",
+      "name": "Synthetic Example",
+      "creator": "example-author",
+      "created_at": "2000-01-01T00:00:00Z",
+      "nonce": "00112233445566778899aabbccddeeff"
+    },
+    "label": "sha256:0ef88e9762fc02d68bfa5a8d62a55d3920e2f0068f82e3abbb30a1817abc555f"
+  },
+  "manifest": {
+    "record": {
+      "schema": "project-hub/manifest/1",
+      "project_id": "sha256:0ef88e9762fc02d68bfa5a8d62a55d3920e2f0068f82e3abbb30a1817abc555f",
+      "version": 1,
+      "parent": null,
+      "created_at": "2000-01-01T00:00:00Z",
+      "addressing": {
+        "impl": "uor-addr",
+        "version": "0.3.0",
+        "profile": "uor-addr-1"
+      },
+      "entries": [
+        {
+          "slug": "data",
+          "path": "data/results.json",
+          "media_type": "application/json",
+          "size": 8,
+          "bytes": {
+            "alg": "sha256",
+            "digest": "e5d5f7c1d225fd6b13623ebb1b5b9d075c705659f81868b1e37005a0923b0346"
+          },
+          "content": {
+            "normalizer": "jcs/rfc8785",
+            "alg": "sha256",
+            "digest": "2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd",
+            "equivalence_scope": "json+rfc8785+nfc",
+            "lossy": false
+          }
+        },
+        {
+          "slug": "test-plan",
+          "path": "docs/test-plan.md",
+          "media_type": "text/markdown",
+          "size": 15,
+          "bytes": {
+            "alg": "sha256",
+            "digest": "87d468c13b09927c6489832acd131beac65f5bf51ef646a60b932080f04e0a77"
+          },
+          "content": {
+            "normalizer": "text/nfc-lf/1",
+            "alg": "sha256",
+            "digest": "87d468c13b09927c6489832acd131beac65f5bf51ef646a60b932080f04e0a77",
+            "equivalence_scope": "utf8-text+nfc+lf+one-final-lf",
+            "lossy": false
+          }
+        }
+      ],
+      "edges": []
+    },
+    "label": "sha256:1e651b2f101de9b10b7d170a38ceb11e14cc47ac6664fec11852fd22df5ed188"
+  }
+}
