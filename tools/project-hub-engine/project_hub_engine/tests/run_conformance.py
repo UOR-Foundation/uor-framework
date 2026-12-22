@@ -68,8 +68,7 @@ def make_hologram_adapter():
     return adapter
 
 
-if __name__ == "__main__":
-    vectors_path = Path(__file__).with_name("vectors") / "uor-conformance-vectors-1.json"
+def configured_peers():
     peers = {}
     hologram = make_hologram_adapter()
     if hologram is not None:
@@ -86,6 +85,12 @@ if __name__ == "__main__":
             return "sha256:" + digest
 
         peers["nanda"] = nest_digest
+    return peers
+
+
+if __name__ == "__main__":
+    vectors_path = Path(__file__).with_name("vectors") / "uor-conformance-vectors-1.json"
+    peers = configured_peers()
     results = run_conformance(
         make_uor_adapter(),
         vectors_path=vectors_path,

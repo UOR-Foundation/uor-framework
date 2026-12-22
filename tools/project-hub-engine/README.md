@@ -32,3 +32,13 @@ NEST_UOR_PEER=1 python -m project_hub_engine.tests.run_conformance
 ```
 
 Missing peers make the command exit unsuccessfully. C1 passes when it reproduces a predicted disagreement in Unicode key ordering. Nest compares the digest component after validating the profile tag. Hologram excludes identity fields, so the runner rejects those fields in peer comparisons. The peers do not provide raw JSON rejection coverage here. An all-green prediction run does not establish matching canonicalization, replay compatibility, or release readiness.
+
+### Check peer agreement and replay
+
+With the same two peers configured, run the stricter comparison.
+
+```sh
+NEST_UOR_PEER=1 python -m project_hub_engine.tests.peer_matrix
+```
+
+Each peer receives the absolute and relational vectors, the C1 ordering case and both synthetic replay records. A false result means disagreement even when the prediction suite anticipated it. A null result means the decoded-value adapter cannot exercise that raw JSON case. The command exits nonzero for either outcome or a missing peer. The historical key `nanda` identifies the Nest digest comparison only. This check cannot certify a NANDA SDK or satisfy the release gate on its own.
