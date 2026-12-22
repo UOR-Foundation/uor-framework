@@ -1,0 +1,795 @@
+{
+  "schema": "uor-conformance/raw-vectors/1",
+  "note": [
+    "Raw input vectors for implementations that expose a parser entry point taking bytes.",
+    "Each digest is SHA-256 over the canonical text written in the vector. No implementation produced it.",
+    "The default expectation is the uor-jcs-nfc 1.1 digest context in profiles/uor-jcs-nfc/SPEC.md.",
+    "A profiles.rfc8785-nfc entry gives the expectation where RFC 8785 with NFC and float admission differs.",
+    "Member order and NFC do not differ between those two contexts, so those rows have one expectation."
+  ],
+  "default_profile": "uor-jcs-nfc-1.1",
+  "vectors": [
+    {
+      "id": "P-A1",
+      "category": "positive",
+      "why": "published uor-addr vector",
+      "clause": "SPEC 4, 5",
+      "input_json": "{\"foo\":\"bar\"}",
+      "expect": "accept",
+      "canonical": "{\"foo\":\"bar\"}",
+      "digest": "sha256:7a38bf81f383f69433ad6e900d35b3e2385593f76a7b7ab5d4355b8ba41ee24b"
+    },
+    {
+      "id": "P-order-1",
+      "category": "positive",
+      "why": "members out of order are admitted and sorted, not refused",
+      "clause": "SPEC 4.5; RFC 8785 3.2.3",
+      "input_json": "{\"b\":2,\"a\":1}",
+      "expect": "accept",
+      "canonical": "{\"a\":1,\"b\":2}",
+      "digest": "sha256:43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    },
+    {
+      "id": "P-ws-1",
+      "category": "positive",
+      "why": "insignificant whitespace is dropped",
+      "clause": "RFC 8785 3.2.1",
+      "input_json": "{ \"a\" : 1 ,\n\t\"b\" : [ 1 , 2 ] }",
+      "expect": "accept",
+      "canonical": "{\"a\":1,\"b\":[1,2]}",
+      "digest": "sha256:8baa73198470c7bb4c3ce142a8fd651affc0310d878bb9bd159e37a573fb4874"
+    },
+    {
+      "id": "P-nfc-value",
+      "category": "positive",
+      "why": "decomposed string value is admitted and composed (R1)",
+      "clause": "SPEC 4.2",
+      "input_hex": "7b226e616d65223a2263616665cc81227d",
+      "expect": "accept",
+      "canonical": "{\"name\":\"caf\u00e9\"}",
+      "digest": "sha256:645fa443126a8954fc6d871912b8fc67bc2ee8feae417efe55546251962ca74d"
+    },
+    {
+      "id": "P-nfc-value-composed",
+      "category": "positive",
+      "why": "composed twin of P-nfc-value has the same digest (R1)",
+      "clause": "SPEC 4.2",
+      "input_hex": "7b226e616d65223a22636166c3a9227d",
+      "expect": "accept",
+      "canonical": "{\"name\":\"caf\u00e9\"}",
+      "digest": "sha256:645fa443126a8954fc6d871912b8fc67bc2ee8feae417efe55546251962ca74d"
+    },
+    {
+      "id": "P-nfc-key",
+      "category": "positive",
+      "why": "decomposed member name is admitted and composed (R2)",
+      "clause": "SPEC 4.2",
+      "input_hex": "7b2263616665cc81223a317d",
+      "expect": "accept",
+      "canonical": "{\"caf\u00e9\":1}",
+      "digest": "sha256:4ba6f859a6604763e30e1afc74dd00bf3b245be58d902b5d1ae0eaa119e8a141"
+    },
+    {
+      "id": "P-nfc-key-composed",
+      "category": "positive",
+      "why": "composed twin of P-nfc-key has the same digest (R2)",
+      "clause": "SPEC 4.2",
+      "input_hex": "7b22636166c3a9223a317d",
+      "expect": "accept",
+      "canonical": "{\"caf\u00e9\":1}",
+      "digest": "sha256:4ba6f859a6604763e30e1afc74dd00bf3b245be58d902b5d1ae0eaa119e8a141"
+    },
+    {
+      "id": "P-no-nfkc",
+      "category": "positive",
+      "why": "NFC must not fold compatibility characters (R3)",
+      "clause": "SPEC 4.2",
+      "input_hex": "7b226e223a22efbc91efbc92efbc93227d",
+      "expect": "accept",
+      "canonical": "{\"n\":\"\uff11\uff12\uff13\"}",
+      "digest": "sha256:dfd556035a6f5e3851499f640f63b2e9d1a466d9c0287122ae9a410d110e3683"
+    },
+    {
+      "id": "P-ascii-digits",
+      "category": "positive",
+      "why": "ASCII twin of P-no-nfkc has a different digest (R3)",
+      "clause": "SPEC 4.2",
+      "input_json": "{\"n\":\"123\"}",
+      "expect": "accept",
+      "canonical": "{\"n\":\"123\"}",
+      "digest": "sha256:ccd4a23513556dbc035241a1d1a7243e5f32727f232db6572ee61c356fb07f6c"
+    },
+    {
+      "id": "P-int",
+      "category": "positive",
+      "why": "integer baseline (R6, R7)",
+      "clause": "SPEC 4.4",
+      "input_json": "{\"n\":1}",
+      "expect": "accept",
+      "canonical": "{\"n\":1}",
+      "digest": "sha256:2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd"
+    },
+    {
+      "id": "P-int-string",
+      "category": "positive",
+      "why": "the string 1 never shares a digest with the number 1 (R7)",
+      "clause": "SPEC 4.4, 4.6",
+      "input_json": "{\"n\":\"1\"}",
+      "expect": "accept",
+      "canonical": "{\"n\":\"1\"}",
+      "digest": "sha256:1a2613ec93fa82b8b76d7decf6f493cff9bdf9999208caa30deb11440c1f8b43"
+    },
+    {
+      "id": "P-escapes",
+      "category": "positive",
+      "why": "escape spellings collapse to the canonical form",
+      "clause": "SPEC 4.6; RFC 8785 3.2.2.2",
+      "input_json": "{\"a\":\"\\u0041\\/\\u000a\"}",
+      "expect": "accept",
+      "canonical": "{\"a\":\"A/\\n\"}",
+      "digest": "sha256:df68304fe097363bf0623022709102ca7c6e21fd61223aa059ba0ddf22035cbb"
+    },
+    {
+      "id": "P-nested",
+      "category": "positive",
+      "why": "nested members are sorted at every depth",
+      "clause": "SPEC 4.5",
+      "input_json": "{\"z\":[{\"b\":null,\"a\":true}],\"a\":{\"y\":false,\"x\":[]}}",
+      "expect": "accept",
+      "canonical": "{\"a\":{\"x\":[],\"y\":false},\"z\":[{\"a\":true,\"b\":null}]}",
+      "digest": "sha256:134b8fcea415e1e72eb703870004305d4ae1aeb8a61787412143df4e3a9883a7"
+    },
+    {
+      "id": "P-C1",
+      "category": "positive",
+      "why": "UTF-16 code unit order: the astral name sorts first (C1)",
+      "clause": "SPEC 4.5; RFC 8785 3.2.3",
+      "input_hex": "7b22efbc91223a312c22f09d9080223a327d",
+      "expect": "accept",
+      "canonical": "{\"\ud835\udc00\":2,\"\uff11\":1}",
+      "digest": "sha256:05c7d52a4d1707689b620f9672547238ad89696481cd125cf838266fb86a6c69"
+    },
+    {
+      "id": "P-C1-reversed",
+      "category": "positive",
+      "why": "C1 with the members supplied in the other order",
+      "clause": "SPEC 4.5; RFC 8785 3.2.3",
+      "input_hex": "7b22f09d9080223a322c22efbc91223a317d",
+      "expect": "accept",
+      "canonical": "{\"\ud835\udc00\":2,\"\uff11\":1}",
+      "digest": "sha256:05c7d52a4d1707689b620f9672547238ad89696481cd125cf838266fb86a6c69"
+    },
+    {
+      "id": "P-C1-nested",
+      "category": "positive",
+      "why": "UTF-16 order applies inside nested objects",
+      "clause": "SPEC 4.5; RFC 8785 3.2.3",
+      "input_hex": "7b226f75746572223a7b22efbc91223a312c22f09d9080223a327d7d",
+      "expect": "accept",
+      "canonical": "{\"outer\":{\"\ud835\udc00\":2,\"\uff11\":1}}",
+      "digest": "sha256:8c5a8c983233c60a5d2f078ecd92c1671b90b2f812285eb3e3b995a6b550b261"
+    },
+    {
+      "id": "P-C1-pua",
+      "category": "positive",
+      "why": "astral name against a private use name, written with escapes",
+      "clause": "SPEC 4.5; RFC 8785 3.2.3",
+      "input_json": "{\"\\ue000\":1,\"\\ud83d\\ude00\":2}",
+      "expect": "accept",
+      "canonical": "{\"\ud83d\ude00\":2,\"\ue000\":1}",
+      "digest": "sha256:28c95d1bbb2209223307e62f489020e8f9e0cfa16adf2daf6d88127a1e8dd22a"
+    },
+    {
+      "id": "X1",
+      "category": "negative",
+      "why": "duplicate member name",
+      "clause": "SPEC 3.4",
+      "input_json": "{\"a\":1,\"a\":2}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-dup-same-value",
+      "category": "negative",
+      "why": "duplicate name with an identical value",
+      "clause": "SPEC 3.4",
+      "input_json": "{\"a\":1,\"a\":1}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-dup-in-array",
+      "category": "negative",
+      "why": "duplicate name inside an array element",
+      "clause": "SPEC 3.4",
+      "input_json": "[{\"a\":1,\"a\":1}]",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-dup-deep",
+      "category": "negative",
+      "why": "duplicate name four levels down",
+      "clause": "SPEC 3.4",
+      "input_json": "{\"x\":{\"y\":[{\"k\":1,\"k\":2}]}}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-dup-nonadjacent",
+      "category": "negative",
+      "why": "duplicate names separated by another member",
+      "clause": "SPEC 3.4",
+      "input_json": "{\"a\":1,\"b\":2,\"a\":3}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-dup-empty-name",
+      "category": "negative",
+      "why": "duplicate empty member name",
+      "clause": "SPEC 3.4",
+      "input_json": "{\"\":1,\"\":2}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-dup-nfc",
+      "category": "negative",
+      "why": "names that collide only after NFC",
+      "clause": "SPEC 4.3",
+      "input_hex": "7b22c3a9223a312c2265cc81223a327d",
+      "expect": "refuse"
+    },
+    {
+      "id": "X2",
+      "category": "negative",
+      "why": "NaN",
+      "clause": "SPEC 3.6",
+      "input_json": "{\"n\":NaN}",
+      "expect": "refuse"
+    },
+    {
+      "id": "X3",
+      "category": "negative",
+      "why": "Infinity",
+      "clause": "SPEC 3.6",
+      "input_json": "{\"n\":Infinity}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-true-cap",
+      "category": "negative",
+      "why": "capitalised literal",
+      "clause": "RFC 8259 3",
+      "input_json": "{\"a\":True}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf8-overlong",
+      "category": "negative",
+      "why": "overlong two byte sequence",
+      "clause": "SPEC 3.1",
+      "input_hex": "7b2261223a22c0af227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf8-truncated",
+      "category": "negative",
+      "why": "truncated three byte sequence",
+      "clause": "SPEC 3.1",
+      "input_hex": "7b2261223a22e282227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf8-ff",
+      "category": "negative",
+      "why": "byte FF",
+      "clause": "SPEC 3.1",
+      "input_hex": "7b2261223a22ff227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf8-beyond",
+      "category": "negative",
+      "why": "sequence above U+10FFFF",
+      "clause": "SPEC 3.1",
+      "input_hex": "7b2261223a22f4908080227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf8-cesu",
+      "category": "negative",
+      "why": "surrogate pair encoded as two three byte sequences",
+      "clause": "SPEC 3.1, 3.7",
+      "input_hex": "7b2261223a22eda0bdedb880227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf8-in-name",
+      "category": "negative",
+      "why": "invalid UTF-8 in a member name",
+      "clause": "SPEC 3.1",
+      "input_hex": "7b22ff223a317d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-utf16le",
+      "category": "negative",
+      "why": "document encoded as UTF-16LE",
+      "clause": "SPEC 3.1",
+      "input_hex": "7b002200610022003a0031007d00",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-bom-utf16",
+      "category": "negative",
+      "why": "UTF-16 byte order mark",
+      "clause": "SPEC 3.1, 3.2",
+      "input_hex": "fffe7b007d00",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-object",
+      "category": "negative",
+      "why": "second top-level value",
+      "clause": "SPEC 3.3",
+      "input_json": "{\"a\":1}{\"b\":2}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-comma",
+      "category": "negative",
+      "why": "comma after the top-level value",
+      "clause": "SPEC 3.3",
+      "input_json": "{\"a\":1},",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-word",
+      "category": "negative",
+      "why": "word after whitespace",
+      "clause": "SPEC 3.3",
+      "input_json": "{\"a\":1} x",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-scalars",
+      "category": "negative",
+      "why": "two scalars",
+      "clause": "SPEC 3.3",
+      "input_json": "1 2",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-nul",
+      "category": "negative",
+      "why": "NUL after the top-level value",
+      "clause": "SPEC 3.3",
+      "input_hex": "7b2261223a317d00",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-comment",
+      "category": "negative",
+      "why": "comment after the top-level value",
+      "clause": "SPEC 3.3",
+      "input_json": "{\"a\":1}//x",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-vt",
+      "category": "negative",
+      "why": "U+000B is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317d0b",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-ff",
+      "category": "negative",
+      "why": "U+000C is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317d0c",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-nbsp",
+      "category": "negative",
+      "why": "U+00A0 is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317dc2a0",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-ls",
+      "category": "negative",
+      "why": "U+2028 is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317de280a8",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-lead-vt",
+      "category": "negative",
+      "why": "U+000B before the value is not JSON whitespace",
+      "clause": "RFC 8259 2",
+      "input_hex": "0b7b2261223a317d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-leading-zero",
+      "category": "negative",
+      "why": "number token 01 is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":01}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-neg-leading-zero",
+      "category": "negative",
+      "why": "number token -01 is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":-01}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-plus",
+      "category": "negative",
+      "why": "number token +1 is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":+1}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-dot-trailing",
+      "category": "negative",
+      "why": "number token 1. is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":1.}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-dot-leading",
+      "category": "negative",
+      "why": "number token .5 is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":.5}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-hex",
+      "category": "negative",
+      "why": "number token 0x10 is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":0x10}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-empty-exponent",
+      "category": "negative",
+      "why": "number token 1e is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":1e}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-minus-only",
+      "category": "negative",
+      "why": "number token - is not JSON",
+      "clause": "SPEC 3.5, 3.8; RFC 8259 6",
+      "input_json": "{\"n\":-}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-num-fraction-zero",
+      "category": "negative",
+      "why": "0.0 is not an integer token",
+      "clause": "SPEC 3.5",
+      "input_json": "{\"n\":0.0}",
+      "expect": "refuse",
+      "profiles": {
+        "rfc8785-nfc": {
+          "expect": "accept",
+          "canonical": "{\"n\":0}",
+          "digest": "sha256:f3013f933b9fb80ab6d995e7ad9da36f683837ba1d81e950c943d40111eac2f0"
+        }
+      }
+    },
+    {
+      "id": "N-num-small-exponent",
+      "category": "negative",
+      "why": "1e-7 is not an integer token",
+      "clause": "SPEC 3.5",
+      "input_json": "{\"n\":1e-7}",
+      "expect": "refuse",
+      "profiles": {
+        "rfc8785-nfc": {
+          "expect": "accept",
+          "canonical": "{\"n\":1e-7}",
+          "digest": "sha256:747d6d23b64d1b2d579adb832b44de31c91c875bbef7a8e397f5d183a746b54b"
+        }
+      }
+    },
+    {
+      "id": "N-num-huge-integer",
+      "category": "negative",
+      "why": "30 digit integer is outside the admitted range",
+      "clause": "SPEC 3.5",
+      "input_json": "{\"n\":123456789012345678901234567890}",
+      "expect": "refuse",
+      "profiles": {
+        "rfc8785-nfc": {
+          "expect": "accept",
+          "canonical": "{\"n\":1.2345678901234568e+29}",
+          "digest": "sha256:cf06dd17e5dab029d1ab4c04f5941d7d69ac37a3421b0fc460c48e032b2a94e7"
+        }
+      }
+    },
+    {
+      "id": "N-json-empty",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-ws-only",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": " \n",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-trailing-comma",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{\"a\":1,}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-array-trailing-comma",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "[1,]",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-single-quotes",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{'a':1}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-unterminated",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{\"a\":\"x",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-bad-escape",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{\"a\":\"\\x41\"}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-short-unicode-escape",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{\"a\":\"\\u12\"}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-missing-colon",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{\"a\" 1}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-unquoted-name",
+      "category": "negative",
+      "why": "malformed JSON",
+      "clause": "SPEC 3.8; RFC 8259",
+      "input_json": "{a:1}",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-raw-tab",
+      "category": "negative",
+      "why": "unescaped control character in a string",
+      "clause": "RFC 8259 7",
+      "input_hex": "7b2261223a2209227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-json-raw-nul",
+      "category": "negative",
+      "why": "unescaped NUL in a string",
+      "clause": "RFC 8259 7",
+      "input_hex": "7b2261223a2200227d",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-surrogate-swapped",
+      "category": "negative",
+      "why": "low surrogate escape before high",
+      "clause": "SPEC 3.7",
+      "input_json": "{\"a\":\"\\udc00\\ud800\"}",
+      "expect": "refuse"
+    },
+    {
+      "id": "E-depth-100-array",
+      "category": "edge",
+      "why": "100 levels of arrays SHOULD be supported",
+      "clause": "SPEC 3.10",
+      "input_repeat": {
+        "prefix": "[",
+        "core": "1",
+        "suffix": "]",
+        "count": 100
+      },
+      "expect": "accept",
+      "digest": "sha256:8f5812d74e5775f7b58b53904132a004d49f80ac62e5984c192a16453fb041b7"
+    },
+    {
+      "id": "E-depth-100-object",
+      "category": "edge",
+      "why": "100 levels of objects SHOULD be supported",
+      "clause": "SPEC 3.10",
+      "input_repeat": {
+        "prefix": "{\"a\":",
+        "core": "1",
+        "suffix": "}",
+        "count": 100
+      },
+      "expect": "accept",
+      "digest": "sha256:de338515ba515c0c2dc002fd8d7dffd5620618124d911fe9a197580f57731d5b"
+    },
+    {
+      "id": "E-depth-100000",
+      "category": "edge",
+      "why": "past any limit an implementation gives the full digest or no value, never a partial one",
+      "clause": "SPEC 3.10",
+      "input_repeat": {
+        "prefix": "[",
+        "core": "1",
+        "suffix": "]",
+        "count": 100000
+      },
+      "expect": "accept_or_no_value",
+      "digest": "sha256:1a4984807c73ed17757193c40e817c00e210caf111dbaef13ec9793478c41305"
+    },
+    {
+      "id": "E-size-1MiB",
+      "category": "edge",
+      "why": "one string value of 1,048,576 bytes",
+      "clause": "SPEC 3.10",
+      "input_repeat": {
+        "prefix": "{\"a\":\"",
+        "core": "x",
+        "core_count": 1048576,
+        "suffix": "\"}",
+        "count": 1
+      },
+      "expect": "accept",
+      "digest": "sha256:c536f6fefee29a03b9547d642325b67363d4667f2f17ccfa7419e7410b4eaf9f"
+    },
+    {
+      "id": "E-empty-name",
+      "category": "edge",
+      "why": "the empty member name is a name",
+      "clause": "RFC 8259 4",
+      "input_json": "{\"\":1}",
+      "expect": "accept",
+      "canonical": "{\"\":1}",
+      "digest": "sha256:f3d86de1bf4b354382f91a12a4487daaeb56692b2c46f2df52f6f83a84610074"
+    },
+    {
+      "id": "E-escaped-nul",
+      "category": "edge",
+      "why": "escaped NUL is emitted as a lowercase escape",
+      "clause": "SPEC 4.6",
+      "input_json": "{\"a\":\"\\u0000\"}",
+      "expect": "accept",
+      "canonical": "{\"a\":\"\\u0000\"}",
+      "digest": "sha256:f7b95dfbd9df8540bd3e4afbae53b2423868505e94d7822a22d9a2031c7d6642"
+    },
+    {
+      "id": "E-del",
+      "category": "edge",
+      "why": "U+007F is emitted raw",
+      "clause": "SPEC 4.6",
+      "input_hex": "7b2261223a227f227d",
+      "expect": "accept",
+      "canonical": "{\"a\":\"\u007f\"}",
+      "digest": "sha256:599df87d312c1247f328cf89d9fbd469522aa6424298636df84ef7a4985dd6bb"
+    },
+    {
+      "id": "E-nonchar",
+      "category": "edge",
+      "why": "noncharacters U+FFFF and U+10FFFF are scalar values and are kept",
+      "clause": "SPEC 3.1, 4.6",
+      "input_hex": "7b22efbfbf223a22f48fbfbf227d",
+      "expect": "accept",
+      "canonical": "{\"\uffff\":\"\udbff\udfff\"}",
+      "digest": "sha256:a17b482b782602fd60c0e01eedde202f188670d39fd9d700a0866d69e4e937d0"
+    },
+    {
+      "id": "E-pair-escape",
+      "category": "edge",
+      "why": "escaped surrogate pair equals the raw astral character",
+      "clause": "SPEC 3.7",
+      "input_json": "{\"a\":\"\\ud83d\\ude00\"}",
+      "expect": "accept",
+      "canonical": "{\"a\":\"\ud83d\ude00\"}",
+      "digest": "sha256:8da70d6db48a3dc32fa9526602b4970d2eb551ffbbb8c497d97e4cb24f637d04"
+    },
+    {
+      "id": "E-top-null",
+      "category": "edge",
+      "why": "top-level null",
+      "clause": "RFC 8259 2",
+      "input_json": "null",
+      "expect": "accept",
+      "canonical": "null",
+      "digest": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "id": "E-top-false",
+      "category": "edge",
+      "why": "top-level false",
+      "clause": "RFC 8259 2",
+      "input_json": "false",
+      "expect": "accept",
+      "canonical": "false",
+      "digest": "sha256:fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "id": "E-empty-object",
+      "category": "edge",
+      "why": "empty object is retained",
+      "clause": "SPEC 4.7",
+      "input_json": "{}",
+      "expect": "accept",
+      "canonical": "{}",
+      "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "id": "E-ws-all-four",
+      "category": "edge",
+      "why": "all four JSON whitespace characters around the value",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_json": " \t\r\n{\"a\":1} \t\r\n",
+      "expect": "accept",
+      "canonical": "{\"a\":1}",
+      "digest": "sha256:015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+    },
+    {
+      "id": "E-bom-inside-string",
+      "category": "edge",
+      "why": "U+FEFF inside a string is content, not a byte order mark",
+      "clause": "SPEC 3.2",
+      "input_hex": "7b2261223a22efbbbf227d",
+      "expect": "accept",
+      "canonical": "{\"a\":\"\ufeff\"}",
+      "digest": "sha256:f0f11601d26ca5d0aad124dce59cae8f14a54d86110b8b1d9af08207a14c3710"
+    },
+    {
+      "id": "E-solidus",
+      "category": "edge",
+      "why": "escaped solidus is emitted unescaped",
+      "clause": "RFC 8785 3.2.2.2",
+      "input_json": "{\"a\":\"\\/\"}",
+      "expect": "accept",
+      "canonical": "{\"a\":\"/\"}",
+      "digest": "sha256:b9293316ef631c94fa2e4c37f6a2d58d13b29f1b43876c71a71233a91aee5525"
+    }
+  ]
+}
