@@ -91,11 +91,10 @@ For academic use, see [`CITATION.cff`](CITATION.cff). This repository uses the [
 
 ## Repositories folded in
 
-These repositories now live in folders here, with their history, as part of the organization consolidation in
-[UOR-Foundation/RHA-temp#3](https://github.com/UOR-Foundation/RHA-temp/issues/3).
+Use the local folder for current work. The archive preserves the original repository at the time of migration.
 
-| Folder | Came from | Source commit | Notes |
+| Current folder | Archived source | Source commit | Notes |
 | --- | --- | --- | --- |
-| [`profiles/uor-jcs-nfc/`](profiles/uor-jcs-nfc/) | [UOR-Foundation/uor-jcs-nfc](https://github.com/UOR-Foundation/uor-jcs-nfc) | `b7e592b3b08c` | The JSON canonicalization profile (provisional RC5 draft). It keeps its own Apache-2.0 `LICENSE` and `NOTICE`. The [uor-jcs-nfc workflow](.github/workflows/uor-jcs-nfc.yml) runs its conformance mutants when the folder changes. |
-| [`research/ooo/`](research/ooo/) | [UOR-Foundation/ooo](https://github.com/UOR-Foundation/ooo) | `d288479e587d` | The OOO research manuscript (LaTeX). It keeps its own MIT `LICENSE`. The [ooo workflow](.github/workflows/ooo.yml) compiles it when the folder changes; the old per-build release step is not carried over. |
-| [`research/f1/`](research/f1/) | [UOR-Foundation/f1](https://github.com/UOR-Foundation/f1) | `f05853629dbb` | The F1 square research program in Lean, extending this repository's Lean library. It keeps its own MIT `LICENSE` and still pins `uor` at v0.5.2. The [f1 workflow](.github/workflows/f1.yml) builds it and runs its honesty audit when the folder changes. |
+| [`profiles/uor-jcs-nfc/`](profiles/uor-jcs-nfc/) | [uor-jcs-nfc](https://github.com/The-UOR-Foundation-Archive/uor-jcs-nfc) | `b7e592b3b08c` | The JSON canonicalization profile (provisional RC5 draft). It keeps its own Apache-2.0 `LICENSE` and `NOTICE`. The [uor-jcs-nfc workflow](.github/workflows/uor-jcs-nfc.yml) runs its conformance mutants when the folder changes. |
+| [`research/ooo/`](research/ooo/) | [ooo](https://github.com/The-UOR-Foundation-Archive/ooo) | `d288479e587d` | The OOO research manuscript (LaTeX). It keeps its own MIT `LICENSE`. The [ooo workflow](.github/workflows/ooo.yml) compiles it when the folder changes; the old per-build release step is not carried over. |
+| [`research/f1/`](research/f1/) | [f1](https://github.com/The-UOR-Foundation-Archive/f1) | `f05853629dbb` | The F1 square research program in Lean, extending this repository's Lean library. It keeps its own MIT `LICENSE` and still pins `uor` at v0.5.2. The [f1 workflow](.github/workflows/f1.yml) builds it and runs its honesty audit when the folder changes. |
