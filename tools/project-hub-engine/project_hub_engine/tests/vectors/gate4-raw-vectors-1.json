@@ -5,7 +5,8 @@
     "Each digest is SHA-256 over the canonical text written in the vector. No implementation produced it.",
     "The default expectation is the uor-jcs-nfc 1.1 digest context in profiles/uor-jcs-nfc/SPEC.md.",
     "A profiles.rfc8785-nfc entry gives the expectation where RFC 8785 with NFC and float admission differs.",
-    "Member order and NFC do not differ between those two contexts, so those rows have one expectation."
+    "Member order and NFC do not differ between those two contexts, so those rows have one expectation.",
+    "A code entry names the refusal code SPEC 3.8 requires where the row is about the code."
   ],
   "default_profile": "uor-jcs-nfc-1.1",
   "vectors": [
@@ -553,6 +554,27 @@
       }
     },
     {
+      "id": "N-num-range-4301-digits",
+      "category": "negative",
+      "why": "an integer of 4301 digits is out of range, not malformed JSON",
+      "clause": "SPEC 3.5, 3.8",
+      "input_repeat": {
+        "prefix": "{\"n\":",
+        "core": "9",
+        "core_count": 4301,
+        "suffix": "}",
+        "count": 1
+      },
+      "expect": "refuse",
+      "code": "E_NUM_RANGE",
+      "profiles": {
+        "rfc8785-nfc": {
+          "expect": "accept_or_no_value",
+          "code": null
+        }
+      }
+    },
+    {
       "id": "N-json-empty",
       "category": "negative",
       "why": "malformed JSON",
@@ -712,6 +734,26 @@
       },
       "expect": "accept",
       "digest": "sha256:c536f6fefee29a03b9547d642325b67363d4667f2f17ccfa7419e7410b4eaf9f"
+    },
+    {
+      "id": "E-combining-run-32",
+      "category": "edge",
+      "why": "a run of 32 combining marks is normalized",
+      "clause": "SPEC 3.10, 4.2",
+      "input_hex": "7b226b223a2261cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81227d",
+      "expect": "accept",
+      "canonical": "{\"k\":\"\u00e1\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\"}",
+      "digest": "sha256:3521322d61225b0557e10f347d76e377f0cd97b75a6304b11576f8bdfc4784cc"
+    },
+    {
+      "id": "E-combining-run-64",
+      "category": "edge",
+      "why": "a longer combining run gives the full digest or no value, never a refusal code",
+      "clause": "SPEC 3.10, 4.2",
+      "input_hex": "7b226b223a2261cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81cc81227d",
+      "expect": "accept_or_no_value",
+      "canonical": "{\"k\":\"\u00e1\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\u0301\"}",
+      "digest": "sha256:3e70b08e3a60474993ed3eb542af5a1c91bc919a3f4532da1cd72faffbd6b445"
     },
     {
       "id": "E-empty-name",

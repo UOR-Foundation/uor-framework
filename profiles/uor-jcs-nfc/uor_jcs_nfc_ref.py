@@ -32,6 +32,12 @@ class Refused(Exception):
 def _int_hook(tok):
     if not INT_TOKEN.match(tok):
         raise Refused("E_NUM_TOKEN", tok)
+    # 2^53 - 1 has 16 digits and the token has no leading zero, so a longer
+    # one is out of range. Deciding that here keeps int() away from tokens of
+    # more than 4300 digits, which CPython refuses to convert: that ValueError
+    # would be reported as E_JSON for a document that is well-formed JSON.
+    if len(tok.lstrip("-")) > 16:
+        raise Refused("E_NUM_RANGE", tok[:20])
     v = int(tok)
     if abs(v) > SAFE:
         raise Refused("E_NUM_RANGE", tok)

@@ -212,8 +212,9 @@ def supplement_rows(profile):
         row = dict(row, **row.get("profiles", {}).get(profile, {}))
         if "canonical" in row and row["digest"] != digest_of(row["canonical"]):
             raise ValueError(f"{row['id']}: digest does not match its canonical text")
+        codes = {row["code"]} if row.get("code") and row["expect"] == "refuse" else None
         yield {"id": row["id"], "category": row["category"], "data": raw_bytes(row),
-               "expect": row["expect"], "digest": row.get("digest"), "codes": None}
+               "expect": row["expect"], "digest": row.get("digest"), "codes": codes}
 
 
 def corpus_rows(profile, directory):
@@ -271,6 +272,10 @@ def score(impl, row):
             return "refused"
         if row["expect"] == "refuse" and impl["codes"] and row["codes"]:
             return True if refusal.code in row["codes"] else f"code {refusal.code}"
+        if row["expect"] == "accept_or_no_value" and refusal.code is not None:
+            # SPEC 3.10: a limit has no code. A coded refusal of a valid
+            # document is a wrong answer, not a missing one.
+            return f"refused with {refusal.code}"
         return True
     except (RecursionError, MemoryError) as exc:
         # SPEC 3.10: running out of resources is a failure, not a refusal.

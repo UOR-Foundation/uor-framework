@@ -13,6 +13,9 @@ NUMBER_ROWS = {f"admit-fail-num-0{n}" for n in range(1, 8)} | {
     "admit-fail-rng-01", "admit-fail-rng-02",
     "N-num-fraction-zero", "N-num-small-exponent", "N-num-huge-integer",
 }
+# An integer too long for CPython to convert. uor-addr 0.3.0 admits it as a
+# float. The engine's strict gate refuses it, because CPython's parser does.
+LONG_INTEGER_ROWS = {"N-num-range-4301-digits"}
 # uor-addr through 0.4.0 sorts member names by code point. RFC 8785 3.2.3 and
 # SPEC 4.5 require UTF-16 code units. The fix is the unreleased 0.5.0.
 ORDER_ROWS = {"P-C1", "P-C1-reversed", "P-C1-nested", "P-C1-pua", "uor-jcs-nfc-kat-06"}
@@ -34,13 +37,13 @@ ADDR_NUMBER_FORMAT_ROWS = NUMBER_ROWS - {
 # hold every row, or be listed here with the rows it fails.
 ADDR_KNOWN = {
     "uor-addr@0.3.0": {
-        "uor-jcs-nfc-1.1": NUMBER_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
+        "uor-jcs-nfc-1.1": NUMBER_ROWS | LONG_INTEGER_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
         "rfc8785-nfc": ADDR_NUMBER_FORMAT_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
     },
 }
 REFERENCE_KNOWN = {
     "uor-jcs-nfc-1.1": set(),
-    "rfc8785-nfc": NUMBER_ROWS,
+    "rfc8785-nfc": NUMBER_ROWS | LONG_INTEGER_ROWS,
 }
 
 
@@ -48,7 +51,7 @@ def known(profile):
     addr = ADDR_KNOWN.get(ADDR, {}).get(profile, set())
     expected = {ADDR: addr, REFERENCE: REFERENCE_KNOWN[profile]}
     if raw_matrix.engine_pin_installed():
-        expected["project-hub-strict"] = addr
+        expected["project-hub-strict"] = addr - LONG_INTEGER_ROWS
     return expected
 
 
@@ -85,7 +88,8 @@ DUPLICATE_ROWS = {
 class RawMatrixTests(unittest.TestCase):
     def test_vectors_pin_what_the_specification_says(self):
         rows = {row["id"]: row for row in all_rows()}
-        self.assertEqual(len(rows), 148)
+        self.assertEqual(len(rows), 151)
+        self.assertEqual(rows["N-num-range-4301-digits"]["codes"], {"E_NUM_RANGE"})
         self.assertEqual(rows["P-A1"]["digest"], rows["replay-A1"]["digest"])
         # UTF-16 order for C1, as already measured from both decoded-value peers.
         self.assertEqual(
@@ -243,6 +247,22 @@ class RawMatrixTests(unittest.TestCase):
         failures = run(PROFILE, [impl])["failures"]["overflow"]
         self.assertEqual(failures["X1"], "RecursionError")
         self.assertNotIn("E-depth-100000", failures)
+        self.assertNotIn("E-combining-run-64", failures)
+        self.assertEqual(failures["E-combining-run-32"], "RecursionError")
+
+    def test_coded_refusal_of_a_valid_document_is_not_a_missing_value(self):
+        def refuse(code):
+            def label(data: bytes) -> str:
+                if data == raw_matrix.CONTROL:
+                    return raw_matrix.CONTROL_DIGEST
+                raise Refusal(code)
+            return {"name": str(code), "label": label, "independent": True,
+                    "entry": "none", "codes": True}
+
+        report = run(PROFILE, [refuse(None), refuse("E_JSON")])
+        for vector_id in ("E-depth-100000", "E-combining-run-64"):
+            self.assertNotIn(vector_id, report["failures"]["None"])
+            self.assertEqual(report["failures"]["E_JSON"][vector_id], "refused with E_JSON")
 
 
 if __name__ == "__main__":
