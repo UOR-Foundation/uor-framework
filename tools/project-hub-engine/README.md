@@ -73,3 +73,14 @@ The reference holds every row. It used to accept U+000B, U+000C, U+00A0, U+2028 
 `GATE_PROFILE` in `raw_matrix.py` names the bound digest context. Passing `rfc8785-nfc` as the first argument scores the same rows against RFC 8785 with NFC and float admission, which is what uor-addr documents for its other JSON entry points. That run is a diagnostic. It always exits nonzero and cannot meet the gate. Member order, NFC and duplicate names have the same expectation in both.
 
 `test_replay` pins the A1, genesis and manifest labels through both parsers from raw bytes. It also pins the label uor-addr 0.3.0 gives the C1 document, which reflects the code point order above. Moving the binding pin changes that label and needs a new fixture version.
+
+### Conformance status register
+
+[data/uor-conformance.yaml](data/uor-conformance.yaml) records the Gate 4 status of this suite as `conformance_status: red` or `green`. It is red. Green is a claim that every row held on the two implementations the file names, in the hosted run it links.
+
+```sh
+python -m project_hub_engine.tests.conformance_status
+python -m unittest project_hub_engine.tests.test_conformance_status
+```
+
+The command runs the raw matrix and exits nonzero when the file says green and the matrix does not bear it out: the gate is not met, the named implementations are not the ones measured, the row count differs or the evidence is not a hosted run of this repository. Red needs no evidence. Moving the file to green is a reviewed change made after that run, not something the command does.
