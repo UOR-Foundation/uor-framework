@@ -327,7 +327,10 @@ def run(profile=PROFILE, impls=None):
 
 def gate_met(report) -> bool:
     independent = [n for n, i in report["implementations"].items() if i["independent"]]
-    return (report["profile"] == GATE_PROFILE
+    # SPEC 6 item 3: a conforming implementation passes every vector with a
+    # matching error code, so a refusal without a code is not enough here.
+    codes = all(report["implementations"][n]["error_codes_checked"] for n in independent)
+    return (report["profile"] == GATE_PROFILE and codes
             and len(independent) >= 2 and not report["broken"]
             and all(c["on_two"] == c["vectors"] for c in report["categories"].values()))
 

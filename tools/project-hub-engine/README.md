@@ -67,7 +67,7 @@ The command exits nonzero until every row holds on both independent implementati
 | uor-addr 0.3.0 | 12 | Float tokens and integers beyond 2^53 − 1 are admitted. Section 3.5 refuses them. |
 | uor-jcs-nfc reference | 4 | Trailing U+000B, U+000C, U+00A0 and U+2028 are accepted as whitespace. Section 3.3 admits JSON whitespace only. |
 
-`test_raw_matrix` pins exactly these rows, so a fix and a new defect both fail it until the list is updated. A uor-addr binding that the test does not list must hold every row. uor-addr 0.3.0 reports one error kind, so the profile's error codes are checked for the reference and for a uor-addr binding with the profile entry point.
+`test_raw_matrix` pins exactly these rows, so a fix and a new defect both fail it until the list is updated. A uor-addr binding that the test does not list must hold every row. uor-addr 0.3.0 reports one error kind, so the profile's error codes are checked for the reference and for a uor-addr binding with the profile entry point. Section 6 of the profile requires matching error codes, so the gate is not met while an implementation counted toward it is scored on refusal alone.
 
 `GATE_PROFILE` in `raw_matrix.py` names the bound digest context. Passing `rfc8785-nfc` as the first argument scores the same rows against RFC 8785 with NFC and float admission, which is what uor-addr documents for its other JSON entry points. That run is a diagnostic. It always exits nonzero and cannot meet the gate. Member order, NFC and duplicate names have the same expectation in both.
 

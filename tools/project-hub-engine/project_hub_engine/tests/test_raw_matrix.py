@@ -123,6 +123,22 @@ class RawMatrixTests(unittest.TestCase):
             self.assertEqual(report["failures"], {"one": {}, "two": {}}, profile)
             self.assertEqual(gate_met(report), profile == GATE_PROFILE, profile)
 
+    def test_gate_needs_error_codes_from_every_counted_implementation(self):
+        silent = dict(oracle("silent", GATE_PROFILE), codes=False)
+        report = run(GATE_PROFILE, [silent, oracle("coded", GATE_PROFILE)])
+        self.assertEqual(report["failures"], {"silent": {}, "coded": {}})
+        self.assertFalse(gate_met(report))
+
+        def wrong_code(data: bytes) -> str:
+            try:
+                return silent["label"](data)
+            except Refusal as exc:
+                raise Refusal("E_JSON") from exc
+
+        miscoded = dict(silent, name="miscoded", label=wrong_code, codes=True)
+        failures = run(GATE_PROFILE, [miscoded])["failures"]["miscoded"]
+        self.assertEqual(failures["admit-fail-str-01"], "code E_JSON")
+
     def test_profile_entry_point_is_used_only_where_the_binding_has_it(self):
         import uor_addr
 
