@@ -3,7 +3,11 @@ import unicodedata
 import unittest
 
 from . import raw_matrix
-from .raw_matrix import PROFILE, REFERENCE_UNICODE, Refusal, all_rows, gate_met, run
+from .raw_matrix import (GATE_PROFILE, PROFILE, PROFILES, REFERENCE_UNICODE, Refusal, all_rows,
+                         gate_met, run)
+
+ADDR = raw_matrix.uor_addr_impl()["name"]
+REFERENCE = "uor-jcs-nfc-ref"
 
 NUMBER_ROWS = {f"admit-fail-num-0{n}" for n in range(1, 8)} | {
     "admit-fail-rng-01", "admit-fail-rng-02",
@@ -22,20 +26,50 @@ ADDR_NUMBER_FORMAT_ROWS = NUMBER_ROWS - {
     "admit-fail-num-01", "admit-fail-rng-01", "admit-fail-rng-02", "N-num-small-exponent",
 }
 
-# Every row that does not hold today, by profile and implementation. A fixed
+# Every row that does not hold today, by implementation and profile. A fixed
 # defect and a new one both change these sets, so neither can pass unnoticed.
-KNOWN = {
-    "uor-jcs-nfc-1.1": {
-        "uor-addr@0.3.0": NUMBER_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
-        "uor-jcs-nfc-ref": REFERENCE_TRAILING_ROWS,
-    },
-    "rfc8785-nfc": {
-        "uor-addr@0.3.0": ADDR_NUMBER_FORMAT_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
-        "uor-jcs-nfc-ref": NUMBER_ROWS | REFERENCE_TRAILING_ROWS,
+# A uor-addr binding that is not listed has no accepted divergence: it must
+# hold every row, or be listed here with the rows it fails.
+ADDR_KNOWN = {
+    "uor-addr@0.3.0": {
+        "uor-jcs-nfc-1.1": NUMBER_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
+        "rfc8785-nfc": ADDR_NUMBER_FORMAT_ROWS | ORDER_ROWS | NEGATIVE_ZERO_ROWS,
     },
 }
-for _known in KNOWN.values():
-    _known["project-hub-strict"] = _known["uor-addr@0.3.0"]
+REFERENCE_KNOWN = {
+    "uor-jcs-nfc-1.1": REFERENCE_TRAILING_ROWS,
+    "rfc8785-nfc": NUMBER_ROWS | REFERENCE_TRAILING_ROWS,
+}
+
+
+def known(profile):
+    addr = ADDR_KNOWN.get(ADDR, {}).get(profile, set())
+    expected = {ADDR: addr, REFERENCE: REFERENCE_KNOWN[profile]}
+    if raw_matrix.engine_pin_installed():
+        expected["project-hub-strict"] = addr
+    return expected
+
+
+def oracle(name, profile):
+    """An implementation that gives every row its expected outcome."""
+    rows = {}
+    for row in all_rows(profile):
+        # The same bytes can appear twice, once with a code or digest and once
+        # with admission or refusal only. Keep the fuller expectation.
+        seen = rows.setdefault(row["data"], dict(row))
+        seen["codes"] = seen["codes"] or row["codes"]
+        seen["digest"] = seen["digest"] or row["digest"]
+
+    def label(data: bytes) -> str:
+        if data == raw_matrix.CONTROL:
+            return raw_matrix.CONTROL_DIGEST
+        row = rows[data]
+        if row["expect"] == "refuse":
+            raise Refusal(next(iter(row["codes"])) if row["codes"] else None)
+        return row["digest"]
+
+    return {"name": name, "label": label, "independent": True, "entry": "oracle",
+            "codes": True}
 
 DUPLICATE_ROWS = {
     "X1", "N-dup-same-value", "N-dup-in-array", "N-dup-deep", "N-dup-nonadjacent",
@@ -65,25 +99,64 @@ class RawMatrixTests(unittest.TestCase):
             self.assertTrue(any(row["category"] == category for row in rows.values()))
 
     def test_current_state_is_exactly_the_known_divergences(self):
-        for profile, known in KNOWN.items():
+        for profile in PROFILES:
             report = run(profile)
+            expected = known(profile)
             self.assertEqual(report["broken"], [])
             got = {name: set(rows) for name, rows in report["failures"].items()}
-            self.assertEqual(got, known, profile)
-            self.assertFalse(gate_met(report))
+            self.assertEqual(got, expected, profile)
+            clean = not expected[ADDR] and not expected[REFERENCE]
+            self.assertEqual(gate_met(report), profile == GATE_PROFILE and clean, profile)
+
+    def test_gate_is_bound_to_the_integer_only_profile(self):
+        self.assertEqual(GATE_PROFILE, "uor-jcs-nfc-1.1")
+        self.assertEqual(PROFILE, GATE_PROFILE)
+        bound = {row["id"]: row for row in all_rows(GATE_PROFILE)}
+        floats = {row["id"]: row for row in all_rows("rfc8785-nfc")}
+        for vector_id in NUMBER_ROWS:
+            self.assertEqual(bound[vector_id]["expect"], "refuse", vector_id)
+            self.assertEqual(floats[vector_id]["expect"], "accept", vector_id)
+        # Two implementations that hold every row meet the gate under the bound
+        # profile. The same under the float profile never does.
+        for profile in PROFILES:
+            report = run(profile, [oracle("one", profile), oracle("two", profile)])
+            self.assertEqual(report["failures"], {"one": {}, "two": {}}, profile)
+            self.assertEqual(gate_met(report), profile == GATE_PROFILE, profile)
+
+    def test_profile_entry_point_is_used_only_where_the_binding_has_it(self):
+        import uor_addr
+
+        has_entry = hasattr(uor_addr.kappa, raw_matrix.UOR_ADDR_PROFILE_ENTRY)
+        bound = raw_matrix.uor_addr_impl(GATE_PROFILE)
+        self.assertEqual(raw_matrix.UOR_ADDR_PROFILE_ENTRY in bound["entry"], has_entry)
+        self.assertEqual(bound["codes"], has_entry)
+        floats = raw_matrix.uor_addr_impl("rfc8785-nfc")
+        self.assertNotIn(raw_matrix.UOR_ADDR_PROFILE_ENTRY, floats["entry"])
+        self.assertFalse(floats["codes"])
+
+    def test_failure_without_a_refusal_is_not_credited(self):
+        def fails(data: bytes) -> str:
+            if data == raw_matrix.CONTROL:
+                return raw_matrix.CONTROL_DIGEST
+            raise raw_matrix.Failure("pipeline-failure")
+
+        impl = {"name": "fails", "label": fails, "independent": True,
+                "entry": "none", "codes": False}
+        report = run(PROFILE, [impl])
+        self.assertEqual(len(report["failures"]["fails"]), report["vectors"])
 
     def test_two_independent_parsers_and_no_credit_for_value_peers(self):
         report = run(PROFILE)
         independent = {name: info["entry"] for name, info in
                        report["implementations"].items() if info["independent"]}
-        self.assertEqual(set(independent), {"uor-addr@0.3.0", "uor-jcs-nfc-ref"})
+        self.assertEqual(set(independent), {ADDR, REFERENCE})
         self.assertEqual(set(report["no_raw_entry"]), {"hologram", "nanda"})
         for peer in report["no_raw_entry"]:
             self.assertNotIn(peer, report["failures"])
 
     def test_duplicate_names_are_refused_by_both_parsers(self):
         report = run(PROFILE)
-        for name in ("uor-addr@0.3.0", "uor-jcs-nfc-ref"):
+        for name in (ADDR, REFERENCE):
             self.assertFalse(DUPLICATE_ROWS & set(report["failures"][name]), name)
 
     def test_decoded_value_adapter_cannot_pass_as_a_parser(self):

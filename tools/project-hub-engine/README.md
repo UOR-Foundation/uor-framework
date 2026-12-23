@@ -52,7 +52,9 @@ python -m project_hub_engine.tests.raw_matrix
 python -m unittest project_hub_engine.tests.test_raw_matrix project_hub_engine.tests.test_replay
 ```
 
-Two implementations are scored as independent. The pinned uor-addr binding parses with its own Rust code through `uor_addr.kappa.json_address`. The profile's reference parses with CPython's `json` module through `uor_jcs_nfc_ref.address_json`. The engine's strict gate is listed too, but it is CPython's parser in front of uor-addr, so it counts for neither. Hologram and Nest take decoded values only. They are named in the output with the reason and are not scored.
+Two implementations are scored as independent. The installed uor-addr binding parses with its own Rust code. The profile's reference parses with CPython's `json` module through `uor_jcs_nfc_ref.address_json`. The engine's strict gate is listed too when the installed binding is the one the engine pins, but it is CPython's parser in front of uor-addr, so it counts for neither. Hologram and Nest take decoded values only. They are named in the output with the reason and are not scored.
+
+The gate is bound to version 1.1 of the uor-jcs-nfc profile, which admits integer number tokens only. A document with `1.0` or `1e2` in it is refused, even though RFC 8785 would write a value for it. uor-addr is driven through `uor_addr.kappa.json_address_jcs_nfc` when the installed binding has that entry point. No published uor-addr has it. A binding without it is driven through `uor_addr.kappa.json_address`, which admits floats, so it fails the number rows.
 
 The matrix runs 144 documents: the 56 runnable rows of the RC5 corpus, 85 rows in `vectors/gate4-raw-vectors-1.json` and the three synthetic replay records. Each added row carries its canonical text, and its digest is the SHA-256 of that text, so no implementation supplied an expected value. Rows cover duplicate names, invalid UTF-8, byte order marks, trailing content, number tokens, malformed JSON, member order, NFC, nesting depth and size. A document with members out of order or with decomposed strings is valid input under the profile. Those rows check the canonical result and are not refusals.
 
@@ -65,8 +67,8 @@ The command exits nonzero until every row holds on both independent implementati
 | uor-addr 0.3.0 | 12 | Float tokens and integers beyond 2^53 − 1 are admitted. Section 3.5 refuses them. |
 | uor-jcs-nfc reference | 4 | Trailing U+000B, U+000C, U+00A0 and U+2028 are accepted as whitespace. Section 3.3 admits JSON whitespace only. |
 
-`test_raw_matrix` pins exactly these rows, so a fix and a new defect both fail it until the list is updated. uor-addr reports one error kind, so the profile's error codes are checked for the reference only.
+`test_raw_matrix` pins exactly these rows, so a fix and a new defect both fail it until the list is updated. A uor-addr binding that the test does not list must hold every row. uor-addr 0.3.0 reports one error kind, so the profile's error codes are checked for the reference and for a uor-addr binding with the profile entry point.
 
-`PROFILE` in `raw_matrix.py` selects the digest context. Passing `rfc8785-nfc` as the first argument scores the same rows against RFC 8785 with NFC and float admission, which is what uor-addr documents. Member order, NFC and duplicate names have the same expectation in both.
+`GATE_PROFILE` in `raw_matrix.py` names the bound digest context. Passing `rfc8785-nfc` as the first argument scores the same rows against RFC 8785 with NFC and float admission, which is what uor-addr documents for its other JSON entry points. That run is a diagnostic. It always exits nonzero and cannot meet the gate. Member order, NFC and duplicate names have the same expectation in both.
 
 `test_replay` pins the A1, genesis and manifest labels through both parsers from raw bytes. It also pins the label uor-addr 0.3.0 gives the C1 document, which reflects the code point order above. Moving the binding pin changes that label and needs a new fixture version.

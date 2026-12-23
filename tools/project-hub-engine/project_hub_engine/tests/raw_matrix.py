@@ -23,12 +23,21 @@ REFERENCE_CORPUS = "uor-jcs-nfc-vectors-v0.1-rc5.json"
 REFERENCE_CORPUS_SHA256 = "63b2bc42f69058731475372f3d1a97fc01862692c6900a036861a155c0e95e1b"
 REFERENCE_UNICODE = "15.0.0"
 
-# The digest context the vectors are scored against. profiles/uor-jcs-nfc/SPEC.md
-# is the only canonicalization specification in this repository. The other
-# value, "rfc8785-nfc", is RFC 8785 with NFC and with float admission. The two
-# agree on member order, NFC and duplicate names. They differ on number tokens.
-PROFILE = "uor-jcs-nfc-1.1"
-PROFILES = ("uor-jcs-nfc-1.1", "rfc8785-nfc")
+# The digest context the gate is bound to: profiles/uor-jcs-nfc/SPEC.md at
+# version 1.1, which admits integer number tokens only. It is the only
+# canonicalization specification in this repository. The other value,
+# "rfc8785-nfc", is RFC 8785 with NFC and with float admission. It is kept as
+# a diagnostic and can never report the gate as met. The two agree on member
+# order, NFC and duplicate names. They differ on number tokens.
+GATE_PROFILE = "uor-jcs-nfc-1.1"
+PROFILE = GATE_PROFILE
+PROFILES = (GATE_PROFILE, "rfc8785-nfc")
+
+# The uor-addr entry point that applies the bound profile's admission rules
+# and reports its refusal codes. No published uor-addr has it. A binding
+# without it is driven through its RFC 8785 entry point and fails the rows
+# that only the bound profile refuses.
+UOR_ADDR_PROFILE_ENTRY = "json_address_jcs_nfc"
 
 # RFC 8785 canonical text for the corpus rows that only uor-jcs-nfc refuses.
 RFC8785_NUMBER_ROWS = {
@@ -64,6 +73,10 @@ CONTROL = b'{"control":1}'
 CONTROL_DIGEST = "sha256:" + hashlib.sha256(CONTROL).hexdigest()
 
 
+class Failure(Exception):
+    """An implementation gave no label and did not refuse either."""
+
+
 class Refusal(Exception):
     """An implementation refused the document through its own error type."""
 
@@ -87,18 +100,43 @@ def find_reference_dir():
     return None
 
 
-def uor_addr_impl():
+def uor_addr_impl(profile=PROFILE):
     import uor_addr
+
+    name = f"uor-addr@{importlib.metadata.version('uor-addr')}"
+    profile_entry = getattr(uor_addr.kappa, UOR_ADDR_PROFILE_ENTRY, None)
+    if profile == GATE_PROFILE and profile_entry is not None:
+        def label(data: bytes) -> str:
+            try:
+                return profile_entry(data)
+            except uor_addr.AddressError as exc:
+                code = getattr(exc, "code", None)
+                if code is not None:
+                    raise Refusal(code) from exc
+                if exc.kind == "too-large":
+                    raise MemoryError(exc.kind) from exc  # SPEC 3.10: a limit, not a refusal
+                raise Failure(exc.kind) from exc
+
+        return {"name": name, "label": label, "independent": True, "codes": True,
+                "entry": f"uor_addr.kappa.{UOR_ADDR_PROFILE_ENTRY}(bytes)"}
+
+    # The RFC 8785 entry point. Since 0.4.0 the default axis is BLAKE3 and the
+    # SHA-256 axis is selected by algorithm 0.
+    with_hash = getattr(uor_addr.kappa, "json_address_with_hash", None)
+    sha256_default = uor_addr.kappa.json_address(CONTROL).startswith("sha256:")
 
     def label(data: bytes) -> str:
         try:
-            return uor_addr.kappa.json_address(data)
+            if sha256_default or with_hash is None:
+                return uor_addr.kappa.json_address(data)
+            return with_hash(data, 0)
         except uor_addr.AddressError as exc:
             raise Refusal() from exc
 
-    version = importlib.metadata.version("uor-addr")
-    return {"name": f"uor-addr@{version}", "label": label, "independent": True,
-            "entry": "uor_addr.kappa.json_address(bytes)", "codes": False}
+    entry = ("uor_addr.kappa.json_address(bytes)" if sha256_default or with_hash is None
+             else "uor_addr.kappa.json_address_with_hash(bytes, 0)")
+    return {"name": name, "label": label, "independent": True, "entry": entry,
+            "codes": False}
 
 
 def reference_impl():
@@ -144,8 +182,17 @@ def engine_strict_impl():
             "entry": "UORJSONAddressor.label_raw_json_bytes_strict(bytes)", "codes": False}
 
 
-def implementations():
-    return [uor_addr_impl(), reference_impl(), engine_strict_impl()]
+def engine_pin_installed() -> bool:
+    return importlib.metadata.version("uor-addr") == Addressing().version
+
+
+def implementations(profile=PROFILE):
+    impls = [uor_addr_impl(profile), reference_impl()]
+    # The engine's strict gate only runs on the binding the engine pins. It is
+    # not independent, so leaving it out changes no gate result.
+    if engine_pin_installed():
+        impls.append(engine_strict_impl())
+    return impls
 
 
 def raw_bytes(row) -> bytes:
@@ -228,6 +275,8 @@ def score(impl, row):
     except (RecursionError, MemoryError) as exc:
         # SPEC 3.10: running out of resources is a failure, not a refusal.
         return True if row["expect"] == "accept_or_no_value" else type(exc).__name__
+    except Failure as exc:
+        return f"failed: {exc}"
     if row["expect"] == "refuse":
         return "accepted"
     if row["digest"] is None:
@@ -244,7 +293,7 @@ def check_control(impl):
 
 
 def run(profile=PROFILE, impls=None):
-    impls = impls if impls is not None else implementations()
+    impls = impls if impls is not None else implementations(profile)
     rows = all_rows(profile)
     failures, broken = {}, []
     for impl in impls:
@@ -278,7 +327,8 @@ def run(profile=PROFILE, impls=None):
 
 def gate_met(report) -> bool:
     independent = [n for n, i in report["implementations"].items() if i["independent"]]
-    return (len(independent) >= 2 and not report["broken"]
+    return (report["profile"] == GATE_PROFILE
+            and len(independent) >= 2 and not report["broken"]
             and all(c["on_two"] == c["vectors"] for c in report["categories"].values()))
 
 
