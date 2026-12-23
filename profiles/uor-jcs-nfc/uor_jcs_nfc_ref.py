@@ -115,7 +115,10 @@ def admit(data):
     except ValueError as e:
         raise Refused("E_JSON", str(e))
 
-    if text[end:].strip():
+    # SPEC 3.3: only JSON whitespace (RFC 8259 section 2) may follow the value.
+    # A bare str.strip() would also drop U+000B, U+000C, U+001C to U+001F,
+    # U+0085, U+00A0, U+2028 and the other Unicode spaces.
+    if text[end:].strip(" \t\r\n"):
         raise Refused("E_TRAILING", repr(text[end:][:20]))
 
     _scan_duplicates(value)

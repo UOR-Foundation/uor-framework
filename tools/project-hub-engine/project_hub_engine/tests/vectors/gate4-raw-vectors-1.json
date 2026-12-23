@@ -404,6 +404,38 @@
       "expect": "refuse"
     },
     {
+      "id": "N-trail-fs",
+      "category": "negative",
+      "why": "U+001C is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317d1c",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-nel",
+      "category": "negative",
+      "why": "U+0085 is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317dc285",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-ps",
+      "category": "negative",
+      "why": "U+2029 is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317de280a9",
+      "expect": "refuse"
+    },
+    {
+      "id": "N-trail-ideographic-space",
+      "category": "negative",
+      "why": "U+3000 is not JSON whitespace, so it is trailing content",
+      "clause": "SPEC 3.3; RFC 8259 2",
+      "input_hex": "7b2261223a317de38080",
+      "expect": "refuse"
+    },
+    {
       "id": "N-lead-vt",
       "category": "negative",
       "why": "U+000B before the value is not JSON whitespace",

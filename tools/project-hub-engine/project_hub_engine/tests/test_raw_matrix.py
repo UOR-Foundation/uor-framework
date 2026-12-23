@@ -18,9 +18,11 @@ NUMBER_ROWS = {f"admit-fail-num-0{n}" for n in range(1, 8)} | {
 ORDER_ROWS = {"P-C1", "P-C1-reversed", "P-C1-nested", "P-C1-pua", "uor-jcs-nfc-kat-06"}
 # uor-addr writes -0 as -0.0. RFC 8785 3.2.2.3 and SPEC 4.4 require 0.
 NEGATIVE_ZERO_ROWS = {"uor-jcs-nfc-kat-11"}
-# The reference strips trailing text with str.strip(), which also removes
-# characters that are not JSON whitespace (SPEC 3.3, RFC 8259 section 2).
-REFERENCE_TRAILING_ROWS = {"N-trail-vt", "N-trail-ff", "N-trail-nbsp", "N-trail-ls"}
+# Characters Python's str.strip() removes that are not JSON whitespace. The
+# reference used to accept them after the value (SPEC 3.3, RFC 8259 section 2).
+TRAILING_ROWS = {"N-trail-vt", "N-trail-ff", "N-trail-nbsp", "N-trail-ls", "N-trail-fs",
+                 "N-trail-nel", "N-trail-ps", "N-trail-ideographic-space"}
+JSON_WHITESPACE = " \t\r\n"
 # Float tokens uor-addr admits but does not write as ECMAScript does.
 ADDR_NUMBER_FORMAT_ROWS = NUMBER_ROWS - {
     "admit-fail-num-01", "admit-fail-rng-01", "admit-fail-rng-02", "N-num-small-exponent",
@@ -37,8 +39,8 @@ ADDR_KNOWN = {
     },
 }
 REFERENCE_KNOWN = {
-    "uor-jcs-nfc-1.1": REFERENCE_TRAILING_ROWS,
-    "rfc8785-nfc": NUMBER_ROWS | REFERENCE_TRAILING_ROWS,
+    "uor-jcs-nfc-1.1": set(),
+    "rfc8785-nfc": NUMBER_ROWS,
 }
 
 
@@ -83,7 +85,7 @@ DUPLICATE_ROWS = {
 class RawMatrixTests(unittest.TestCase):
     def test_vectors_pin_what_the_specification_says(self):
         rows = {row["id"]: row for row in all_rows()}
-        self.assertEqual(len(rows), 144)
+        self.assertEqual(len(rows), 148)
         self.assertEqual(rows["P-A1"]["digest"], rows["replay-A1"]["digest"])
         # UTF-16 order for C1, as already measured from both decoded-value peers.
         self.assertEqual(
@@ -174,6 +176,31 @@ class RawMatrixTests(unittest.TestCase):
         report = run(PROFILE)
         for name in (ADDR, REFERENCE):
             self.assertFalse(DUPLICATE_ROWS & set(report["failures"][name]), name)
+
+    def test_only_json_whitespace_may_follow_the_value(self):
+        rows = {row["id"]: row for row in all_rows()}
+        for vector_id in TRAILING_ROWS:
+            self.assertEqual(rows[vector_id]["expect"], "refuse", vector_id)
+        # Every character str.strip() or str.isspace() treats as space.
+        spaces = [chr(c) for c in range(0x110000)
+                  if not 0xD800 <= c <= 0xDFFF and (chr(c).isspace() or not chr(c).strip())]
+        self.assertEqual(sorted(set(spaces) & set(JSON_WHITESPACE)), sorted(JSON_WHITESPACE))
+        self.assertGreater(len(spaces), 20)
+        reference = raw_matrix.reference_impl()["label"]
+        addr = raw_matrix.uor_addr_impl()["label"]
+        admitted = reference(b'{"a":1}')
+        for ch in spaces:
+            for document in ('{"a":1}' + ch, '{"a":1} ' + ch + ' '):
+                data = document.encode("utf-8")
+                if ch in JSON_WHITESPACE:
+                    self.assertEqual(reference(data), admitted, hex(ord(ch)))
+                    self.assertEqual(addr(data), admitted, hex(ord(ch)))
+                    continue
+                with self.assertRaises(Refusal, msg=hex(ord(ch))) as refused:
+                    reference(data)
+                self.assertEqual(refused.exception.code, "E_TRAILING", hex(ord(ch)))
+                with self.assertRaises(Refusal, msg=hex(ord(ch))):
+                    addr(data)
 
     def test_decoded_value_adapter_cannot_pass_as_a_parser(self):
         reference = raw_matrix.reference_impl()
