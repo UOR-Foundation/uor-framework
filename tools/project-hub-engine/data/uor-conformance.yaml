@@ -1,0 +1,16 @@
+# Gate 4 conformance register for the raw matrix in project_hub_engine/tests.
+#
+# conformance_status is red or green. Green states that every positive,
+# negative, edge and replay row held on the two named implementations in the
+# hosted run at evidence_run. `python -m project_hub_engine.tests.conformance_status`
+# fails when the file says green and the matrix does not bear it out.
+#
+# One `key: value` pair per line. A value may be empty while the status is red.
+slug: uor-conformance
+gate: 4
+conformance_status: red
+profile: uor-jcs-nfc-1.1
+implementation_a:
+implementation_b:
+vectors:
+evidence_run:
