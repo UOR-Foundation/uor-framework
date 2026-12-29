@@ -32,6 +32,12 @@ class Refused(Exception):
 def _int_hook(tok):
     if not INT_TOKEN.match(tok):
         raise Refused("E_NUM_TOKEN", tok)
+    # 2^53 - 1 has 16 digits and the token has no leading zero, so a longer
+    # one is out of range. Deciding that here keeps int() away from tokens of
+    # more than 4300 digits, which CPython refuses to convert: that ValueError
+    # would be reported as E_JSON for a document that is well-formed JSON.
+    if len(tok.lstrip("-")) > 16:
+        raise Refused("E_NUM_RANGE", tok[:20])
     v = int(tok)
     if abs(v) > SAFE:
         raise Refused("E_NUM_RANGE", tok)
@@ -115,7 +121,10 @@ def admit(data):
     except ValueError as e:
         raise Refused("E_JSON", str(e))
 
-    if text[end:].strip():
+    # SPEC 3.3: only JSON whitespace (RFC 8259 section 2) may follow the value.
+    # A bare str.strip() would also drop U+000B, U+000C, U+001C to U+001F,
+    # U+0085, U+00A0, U+2028 and the other Unicode spaces.
+    if text[end:].strip(" \t\r\n"):
         raise Refused("E_TRAILING", repr(text[end:][:20]))
 
     _scan_duplicates(value)
