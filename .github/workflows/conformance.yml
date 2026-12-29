@@ -1,0 +1,113 @@
+# Gate 4 conformance checks for tools/project-hub-engine (#43).
+#
+# `conformance` tests the engine and pins what the published uor-addr 0.3.0
+# gets wrong. A green `conformance` job does NOT mean Gate 4 is met.
+# `gate4` is the gate check: the raw matrix on two independent implementations.
+name: conformance
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "tools/project-hub-engine/**"
+      - "profiles/uor-jcs-nfc/**"
+      - ".github/workflows/conformance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/project-hub-engine/**"
+      - "profiles/uor-jcs-nfc/**"
+      - ".github/workflows/conformance.yml"
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+    working-directory: tools/project-hub-engine
+jobs:
+  conformance:
+    name: "engine suites (uor-addr 0.3.0, not the gate)"
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install the published uor-addr 0.3.0 wheel by hash
+        run: |
+          printf '%s\n' 'uor-addr==0.3.0 --hash=sha256:cda772b62181bd1993b4c78e5a9b264def4b75fa875191ea4bdbd88f95d2c71c' > "$RUNNER_TEMP/uor-addr.txt"
+          python -m pip install --require-hashes --only-binary :all: --no-deps -r "$RUNNER_TEMP/uor-addr.txt"
+      - name: Run the engine's script suites
+        run: |
+          # These scripts print their failures and still exit 0.
+          for suite in test_hubaddr test_cache test_vectors test_snapshot; do
+            python -m "project_hub_engine.tests.$suite" | tee "$RUNNER_TEMP/$suite.log"
+            grep -Eq '^[0-9]+/[0-9]+ passed$' "$RUNNER_TEMP/$suite.log"
+            if grep -q '^FAILURES:' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
+      # The register command is not run here. Once the register is green it
+      # names the uor-addr build that `gate4` measures, so it would fail
+      # against 0.3.0. test_conformance_status covers the checker itself.
+      - name: Run the matrix, replay, peer and register tests
+        run: >-
+          python -m unittest -v
+          project_hub_engine.tests.test_raw_matrix
+          project_hub_engine.tests.test_replay
+          project_hub_engine.tests.test_peer_matrix
+          project_hub_engine.tests.test_conformance_status
+
+  gate4:
+    name: "gate 4 (two implementations, raw bytes)"
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Full id of the UOR-Foundation/prism commit under test. It must be on main.
+      PRISM_COMMIT: "1698acd231a2ac60154b50257536f347ffaee22c"
+      # uor-addr's own CI builds on stable; prism's root pin is not for it.
+      RUSTUP_TOOLCHAIN: stable
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse anything but a full prism commit id
+        run: '[[ "$PRISM_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: UOR-Foundation/prism
+          ref: ${{ env.PRISM_COMMIT }}
+          path: prism-under-test
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Check the commit is the one named and is merged
+        working-directory: prism-under-test
+        run: |
+          test "$(git rev-parse HEAD)" = "$PRISM_COMMIT"
+          git merge-base --is-ancestor "$PRISM_COMMIT" origin/main
+      - name: Build the native library
+        working-directory: prism-under-test/uor-addr
+        run: |
+          rustc --version
+          cargo build --locked --release -p uor-addr-c
+          cp target/release/libuor_addr_c.so bindings/python/uor_addr/
+      - name: Install the Python binding from the same checkout
+        run: |
+          printf '%s\n' 'setuptools==80.9.0 --hash=sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922' > "$RUNNER_TEMP/build.txt"
+          python -m pip install --require-hashes --only-binary :all: --no-deps -r "$RUNNER_TEMP/build.txt"
+          python -m pip install --no-index --no-build-isolation --no-deps "$GITHUB_WORKSPACE/prism-under-test/uor-addr/bindings/python"
+      - name: Run the raw matrix (must hold every row on both)
+        run: python -m project_hub_engine.tests.raw_matrix
+      - name: Run the matrix's own tests against this build
+        run: python -m unittest -v project_hub_engine.tests.test_raw_matrix
+      - name: Check the register against this run
+        run: python -m project_hub_engine.tests.conformance_status

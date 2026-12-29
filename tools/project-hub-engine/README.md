@@ -58,7 +58,7 @@ The gate is bound to version 1.1 of the uor-jcs-nfc profile, which admits intege
 
 The matrix runs 151 documents: the 56 runnable rows of the RC5 corpus, 92 rows in `vectors/gate4-raw-vectors-1.json` and the three synthetic replay records. Each added row carries its canonical text, and its digest is the SHA-256 of that text, so no implementation supplied an expected value. Rows cover duplicate names, invalid UTF-8, byte order marks, trailing content, number tokens, malformed JSON, member order, NFC, nesting depth and size. A document with members out of order or with decomposed strings is valid input under the profile. Those rows check the canonical result and are not refusals.
 
-The command exits nonzero until every row holds on both independent implementations. It does not exit zero today. With uor-addr 0.3.0 and the profile's version 1.1, these rows fail.
+The command exits nonzero until every row holds on both independent implementations. It does not exit zero with a published uor-addr. With uor-addr 0.3.0 and the profile's version 1.1, these rows fail.
 
 | Implementation | Rows | Cause |
 |---|---|---|
@@ -69,6 +69,8 @@ The command exits nonzero until every row holds on both independent implementati
 The reference holds every row. It used to accept U+000B, U+000C, U+00A0, U+2028 and the other characters Python's `str.strip()` removes after the value, where section 3.3 admits JSON whitespace only. Eight rows and one test over every such character keep that fixed. It also reported an integer of more than 4300 digits as malformed JSON, because CPython will not convert one. One row now requires `E_NUM_RANGE` for it.
 
 Two rows carry a run of combining marks. Every implementation must normalize a run of 32. For a run of 64 an implementation gives the full digest or no value, as it does past its nesting limit. A refusal with one of the profile's codes fails both of those rows, because a limit has no code.
+
+No published uor-addr holds every row. The [conformance workflow](../../.github/workflows/conformance.yml) runs the gate against an unreleased one: its `gate4` job builds uor-addr from one pinned UOR-Foundation/prism commit and must exit zero. Its `conformance` job runs this directory's tests against 0.3.0 and says nothing about the gate.
 
 `test_raw_matrix` pins exactly these rows, so a fix and a new defect both fail it until the list is updated. A uor-addr binding that the test does not list must hold every row. uor-addr 0.3.0 reports one error kind, so the profile's error codes are checked for the reference and for a uor-addr binding with the profile entry point. Section 6 of the profile requires matching error codes, so the gate is not met while an implementation counted toward it is scored on refusal alone.
 
