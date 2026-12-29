@@ -8,9 +8,9 @@
 # One `key: value` pair per line. A value may be empty while the status is red.
 slug: uor-conformance
 gate: 4
-conformance_status: red
+conformance_status: green
 profile: uor-jcs-nfc-1.1
-implementation_a:
-implementation_b:
-vectors:
-evidence_run:
+implementation_a: uor-addr@0.5.0
+implementation_b: uor-jcs-nfc-ref
+vectors: 151
+evidence_run: https://github.com/UOR-Foundation/uor-framework/actions/runs/52613079416
