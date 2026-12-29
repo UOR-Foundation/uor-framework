@@ -24,7 +24,7 @@ Begin with [`ooo.tex`](ooo.tex), the LaTeX research manuscript. [`docs/index.htm
 
 Begin with the quadruple-object definition and compare the four modeling roles below with the manuscript's assumptions. A successful reading pass identifies the proposed tuple and the distinction between the model and a verified mathematical result.
 
-There is no software package to install. A [published PDF](https://github.com/UOR-Foundation/ooo/releases) is available in release history; it is not necessarily the current source revision. To render the source locally, use a LaTeX installation with the packages declared in `ooo.tex` and run the same two-pass compilation used by [the workflow](.github/workflows/latex.yml):
+There is no software package to install. A [published PDF](https://github.com/The-UOR-Foundation-Archive/ooo/releases) is available in release history; it is not necessarily the current source revision. To render the source locally, use a LaTeX installation with the packages declared in `ooo.tex` and run the same two-pass compilation used by [the workflow](../../.github/workflows/ooo.yml):
 
 ```bash
 mkdir -p pdf_output
@@ -49,7 +49,7 @@ It explores idempotents, subalgebras, projections, and noncommutativity as *mode
 
 ## Evidence boundary
 
-The repository contains a written mathematical argument and a human-readable HTML presentation. It does **not** include an independently checked Lean/Coq proof, executable mathematical test suite, or production implementation. The hosted workflow checks committed documents and links and compiles LaTeX when the change scope requires it. Those checks and historical PDF releases establish document handling and renderability, not independent mathematical acceptance. A theorem formatted in LaTeX is not equivalent to machine verification.
+The repository contains a written mathematical argument and a human-readable HTML presentation. It does **not** include an independently checked Lean/Coq proof, executable mathematical test suite, or production implementation. The hosted workflow checks the README links and compiles the LaTeX when this folder changes. Those checks and historical PDF releases establish document handling and renderability, not independent mathematical acceptance. A theorem formatted in LaTeX is not equivalent to machine verification.
 
 ## Repository map
 

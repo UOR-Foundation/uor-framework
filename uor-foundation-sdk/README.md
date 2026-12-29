@@ -11,7 +11,7 @@ partition-algebra shapes.
 
 ## Purpose
 
-`uor-foundation-sdk` supplies three procedural macros — `product_shape!`,
+This README covers three of the crate's procedural macros — `product_shape!`,
 `coproduct_shape!`, `cartesian_product_shape!` — that emit
 `ConstrainedTypeShape` impls and inherent witness-minting helpers for
 partition-algebra constructions between two operand shapes. The crate sits
@@ -20,6 +20,11 @@ a layer above [`uor-foundation`][foundation]'s witness types and
 building product / coproduct / Cartesian-product shapes without hand-
 authoring their `CONSTRAINTS` arrays and mint-input structs.
 
+The crate also exports `partition_product!`, `partition_coproduct!`,
+`output_shape!`, `prism_model!`, `verb!`, `use_verbs!`, `axis!`, `resolver!`
+and `register_shape!`; see the
+[API documentation](https://docs.rs/uor-foundation-sdk) for those.
+
 ## Dependency model
 
 A consumer crate using these macros must take **both** `uor-foundation` and
@@ -27,8 +32,8 @@ A consumer crate using these macros must take **both** `uor-foundation` and
 
 ```toml
 [dependencies]
-uor-foundation = "0.3"
-uor-foundation-sdk = "0.3"
+uor-foundation = "0.5"
+uor-foundation-sdk = "0.5"
 ```
 
 The proc macros emit absolute paths like `::uor_foundation::ConstrainedTypeShape`
@@ -95,31 +100,18 @@ Emits `Name::mint_cartesian_witness(...)` that targets
 `CartesianProductWitness` (axiomatic-invariant validator, no structural
 constraint audit per amendment §3c).
 
-## Operand-support caveat
+## Operand support
 
-The SDK macros support operands whose `CONSTRAINTS` contain only these
-`ConstraintRef` variants:
+Operand `CONSTRAINTS` arrays may contain every `ConstraintRef` variant:
+`Residue`, `Hamming`, `Depth`, `Carry`, `Site`, `Affine`, `SatClauses`,
+`Bound`, `Conjunction` and `Recurse`.
 
-- `Residue`, `Hamming`, `Depth`, `Carry`, `Site`, `SatClauses`, `Bound`
-
-Operands containing `Affine` or `Conjunction` variants are **not
-supported**. The const-fn primitive that shifts site indices cannot
-rebuild a shifted `Affine` coefficient slice at const-evaluation time
-(materializing a `&'static [i64]` of length `original + offset` from
-another `&'static [i64]` requires features Rust's stable const-eval does
-not provide). For the same structural reason, `Conjunction` sub-
-constraint arrays cannot be walked at const-eval time.
-
-When an unsupported variant appears, the SDK emits a sentinel
-`ConstraintRef::Site { position: u32::MAX }`. This causes the resulting
-shape's witness mint to fail at a typed impossibility witness rather than
-silently produce incorrect topology — consumers see the error at `cargo
-check` time on the consumer crate.
-
-Consumers needing those operand variants use the manual-construction
-pattern from the Product/Coproduct Completion Amendment's §Gap 2
-(hand-author a fixed-size `[ConstraintRef; N]` array with the shifted
-coefficient slices written out explicitly).
+`Affine` coefficients are stored in a fixed-size `[i64; AFFINE_MAX_COEFFS]`
+array (capacity 8), and `Conjunction` holds a depth-1
+`[LeafConstraintRef; CONJUNCTION_MAX_TERMS]` array. Both can be rebuilt at
+const-evaluation time, so the macros shift their site indices like any other
+variant. Inputs that exceed the caps fail `validate_const()` with a typed
+`ShapeViolation`.
 
 ## Canonical variant ordering
 

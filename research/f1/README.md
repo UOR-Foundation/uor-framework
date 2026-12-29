@@ -8,7 +8,7 @@
 
 [Research problem](#the-problem-in-one-paragraph) · [Repository evidence](#what-is-in-this-repository) · [Claim discipline](#the-epistemic-convention) · [Build](#building) · [Citation](#citation) · [License](#license)
 
-[![CI](https://github.com/UOR-Foundation/f1/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/UOR-Foundation/f1/actions/workflows/ci.yml)
+[![CI](https://github.com/UOR-Foundation/uor-framework/actions/workflows/f1.yml/badge.svg?branch=main)](https://github.com/UOR-Foundation/uor-framework/actions/workflows/f1.yml)
 
 
 [![DOI](https://zenodo.org/badge/1261199945.svg)](https://zenodo.org/badge/latestdoi/1261199945)
@@ -67,7 +67,7 @@ carry their genuine status; the crux does not.
 ## Dependency
 
 The Lean formalization extends the **UOR-Foundation** library and is pinned, for reproducibility, to
-[`UOR-Framework` **v0.5.2**](https://github.com/UOR-Foundation/UOR-Framework/releases/tag/v0.5.2) —
+[`UOR-Framework` **v0.5.2**](https://github.com/UOR-Foundation/uor-framework/releases/tag/v0.5.2) —
 the selected release that supplies the `lean4/` library. The exact revision is frozen in
 [`lake-manifest.json`](lake-manifest.json).
 
@@ -77,13 +77,13 @@ Requires [`elan`](https://github.com/leanprover/elan) (the Lean toolchain manage
 version (`leanprover/lean4:v4.16.0`) is read from [`lean-toolchain`](lean-toolchain).
 
 ```sh
-git clone https://github.com/UOR-Foundation/f1.git
-cd f1
+git clone https://github.com/UOR-Foundation/uor-framework.git
+cd uor-framework/research/f1
 lake build F1Square
 bash scripts/honesty_audit.sh
 ```
 
-Keep the committed `lake-manifest.json` unchanged for reproduction. CI runs `lake build F1Square` and the mechanized honesty audit on pushes to main and pull requests. A successful audit establishes the checked axiom boundary, not a solution of RH. These commands have not been independently replayed for this README change.
+Keep the committed `lake-manifest.json` unchanged for reproduction. CI ([`f1.yml`](../../.github/workflows/f1.yml)) runs `lake build F1Square` and the mechanized honesty audit on pushes to main and pull requests that change this folder. A successful audit establishes the checked axiom boundary, not a solution of RH. These commands have not been independently replayed for this README change.
 
 ## Versioning
 
@@ -103,9 +103,13 @@ to single-place positivity), pursued to exhaustion until the crux closes or the 
 
 ## Publishing (Zenodo)
 
-This repository is prepared for archival on [Zenodo](https://zenodo.org) the same way
+The source repository, now archived at
+[The-UOR-Foundation-Archive/f1](https://github.com/The-UOR-Foundation-Archive/f1), was prepared for
+archival on [Zenodo](https://zenodo.org) the same way
 `UOR-Framework` is: metadata flows from [`CITATION.cff`](CITATION.cff) (no `.zenodo.json` is used),
-and a tagged GitHub release triggers a DOI. The remaining, account-gated steps for the maintainer:
+and a tagged GitHub release triggers a DOI. The steps below
+describe that repository. They do not work from this folder, whose tags and releases belong to
+uor-framework:
 
 1. Confirm the `repository-code` URL in `CITATION.cff` matches the published GitHub repo.
 2. Enable the repository in the Zenodo ↔ GitHub integration.

@@ -74,7 +74,7 @@ Advanced readers can explore the algebraic structure, including modular arithmet
 
 ## Documentation and evidence
 
-The [framework wiki](https://github.com/UOR-Foundation/UOR-Framework/wiki) records normative architecture and design decisions. The [developer reference](docs/DEVELOPER_REFERENCE.md) explains the repository's generated interfaces, formats, and development commands. The [conformance guide](docs/content/guides/conformance.md) describes what the validation tools check.
+The [framework wiki](https://github.com/UOR-Foundation/uor-framework/wiki) records normative architecture and design decisions. The [developer reference](docs/DEVELOPER_REFERENCE.md) explains the repository's generated interfaces, formats, and development commands. The [conformance guide](docs/content/guides/conformance.md) describes what the validation tools check.
 
 A passing test or build means the checks that ran passed. It is not a blanket guarantee about every possible application built with UOR.
 
