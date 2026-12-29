@@ -6,7 +6,7 @@ The following entries route to existing project-owned sources; no new architectu
 
 - [ooo.tex](../ooo.tex): Research manuscript; mathematical claims remain subject to derivation review.
 - [docs/index.html](../docs/index.html): Browser presentation; external MathJax assets are used.
-- [.github/workflows/latex.yml](../.github/workflows/latex.yml): Research-document qualification and conditional publication.
+- [ooo.yml](../../../.github/workflows/ooo.yml): README link check and LaTeX build. The folder's own `.github/workflows/latex.yml` is inert here.
 - [Repository governance](../GOVERNANCE.md): authority and applicable policy.
 - [Maintainer evidence](../MAINTAINERS.md): existing role evidence.
 - [Verification](../VERIFICATION.md): actual qualification boundaries.

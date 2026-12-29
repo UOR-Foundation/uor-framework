@@ -4,9 +4,9 @@ Trace-replay verifier for the UOR Foundation.
 
 This crate consumes a `Trace` produced by
 `uor_foundation::enforcement::Derivation::replay()` and re-derives a
-`Certified<GroundingCertificate>` by folding the trace events through the
-ring-operation algebra — **without** invoking the decision procedures the
-original pipeline ran. The replay is a deterministic pure function of the
+`Certified<GroundingCertificate>` by validating the trace's structure and
+carrying its content fingerprint through — **without** invoking a hash
+function or the decision procedures the original pipeline ran. The replay is a deterministic pure function of the
 input trace: the same trace produces a bit-identical certificate.
 
 ## Use
@@ -28,11 +28,13 @@ let witt_bits = certified.certificate().witt_bits();
 The crate's public surface is intentionally small:
 
 - `verify_trace(&Trace) -> Result<Certified<GroundingCertificate>, ReplayError>`
-- `ReplayError` — enum of the four rejection modes (empty trace, out-of-order,
-  zero target, length mismatch)
-- Re-exports of `Certified`, `GroundingCertificate`, `Trace`, `TraceEvent`,
-  and `ContentAddress` from the foundation, so downstream can import them
-  under short paths.
+- `ReplayError` — enum of the four rejection modes of `verify_trace` (empty
+  trace, out-of-order event, zero target, non-contiguous steps) plus
+  `CapacityExceeded`, which only `Trace::try_from_events` returns
+- Re-exports from the foundation, among them `Certified`,
+  `GroundingCertificate`, `Trace`, `TraceEvent`, `ContentAddress`,
+  `HostBounds` and `certify_from_trace`, so downstream can import them under
+  short paths.
 
 The foundation owns the certificate-construction boundary; this crate is a
 thin façade over `uor_foundation::enforcement::replay::certify_from_trace`.
@@ -45,8 +47,9 @@ thin façade over `uor_foundation::enforcement::replay::certify_from_trace`.
 
 ## Stability
 
-Ships alongside `uor-foundation` on crates.io under matching version
-numbers. The two crates must be used in lockstep.
+Carries the same version number as `uor-foundation`, and the two crates must
+be used in lockstep. Use this crate from this
+workspace.
 
 ## License
 

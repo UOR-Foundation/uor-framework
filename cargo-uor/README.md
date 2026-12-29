@@ -32,29 +32,21 @@ on a type:ConstrainedType. ...
 
 ### `cargo uor inspect <unit>`
 
-Print the v0.2.1 const accessors for a named compile unit.
+Look up an ontology class by its local name and print its IRI, its comment and
+three const accessors derived from the ontology: `GS_7_SATURATION_COST_ESTIMATE`,
+`OA_5_LEVEL_CROSSINGS` and `BUDGET_SOLVENCY_MINIMUM`. `--at-level` sets the target
+Witt level (`W8`, `W16`, `W24`, `W32`; default `W32`).
 
 ```sh
-$ cargo uor inspect matvec_q32
-cargo-uor inspect: matvec_q32
-  GS_7_SATURATION_COST_ESTIMATE = (n × k_B T × ln 2) — n from CompileUnit
-  OA_5_LEVEL_CROSSINGS         = δ-level crossings to reach unitWittLevel
-  BUDGET_SOLVENCY_MINIMUM      = bitsWidth(unitWittLevel) × ln 2
-  fragment_classification      = (computed at uor_ground! expansion)
+$ cargo uor inspect ConstrainedType --at-level W32
 ```
 
 ### `cargo uor check`
 
-Walk a target crate's `src/` for `uor_ground!` invocations and run the offline pipeline driver.
+Count the `uor_ground!` invocations under a target crate's `src/`, then run
+`cargo check` on that crate so that any invocation that fails the pipeline
+surfaces as a compile error.
 
 ```sh
 $ cargo uor check ./src
-cargo-uor check: scanning ./src
 ```
-
-## v0.2.1 status
-
-`inspect` and `check` are stub commands in v0.2.1 that print the accessor names.
-The full in-process pipeline driver lands in a follow-up release. The `explain`
-subcommand is fully functional and resolves any ontology IRI to its
-`rdfs:comment`.

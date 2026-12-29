@@ -4,7 +4,7 @@
 
 - `CARGO_REGISTRY_TOKEN` org secret configured at `github.com/UOR-Foundation`
   (Settings > Secrets and variables > Actions). The token must have permission
-  to publish `uor-foundation`.
+  to publish `uor-foundation` and `uor-foundation-sdk`.
 
 ## Release Process
 
@@ -41,7 +41,7 @@
    - Verify `uor-foundation` packaging with `cargo publish --dry-run`
    - Create a GitHub Release with ontology artifacts
    - Upload Lean 4 cloud release build via `lake upload`
-   - Publish `uor-foundation` to crates.io
+   - Publish `uor-foundation`, then `uor-foundation-sdk`, to crates.io
 
 ## Published Crates
 
@@ -60,8 +60,10 @@ rejects the SDK publish because the new foundation version is not yet
 visible.
 
 The internal crates (`uor-ontology`, `uor-codegen`, `uor-lean-codegen`,
-`uor-conformance`, `uor-docs`, `uor-website`, `uor-clients`) are not
-published.
+`uor-conformance`, `uor-docs`, `uor-website`, `uor-clients`, `cargo-uor`,
+`uor-foundation-test-helpers`, `uor-xtask`) are not published.
+`uor-foundation-verify` is not marked `publish = false`, but the release
+workflow does not publish it.
 
 ## Lean 4 Package
 

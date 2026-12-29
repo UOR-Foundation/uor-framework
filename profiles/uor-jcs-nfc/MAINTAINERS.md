@@ -1,6 +1,10 @@
 # Maintainer and contributor evidence
 
-**Repository:** `UOR-Foundation/uor-jcs-nfc`  
+**Repository:** formerly `UOR-Foundation/uor-jcs-nfc`. Folded into
+[UOR-Foundation/uor-framework](https://github.com/UOR-Foundation/uor-framework) in
+December 2026; the source is archived read-only at
+[The-UOR-Foundation-Archive/uor-jcs-nfc](https://github.com/The-UOR-Foundation-Archive/uor-jcs-nfc). The
+current record for this repository is the [root MAINTAINERS.md](../../MAINTAINERS.md).  
 **Observed classification:** Tier 1 (historical tier-topic readback)  
 **Evidence date:** 2026-11-23  
 **Purpose:** Role evidence only. This file grants no access or authority.

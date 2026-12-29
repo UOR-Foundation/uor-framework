@@ -10,10 +10,12 @@ published Rust trait library, see
 
 ## Contents
 
-- 33 namespaces in dependency order
-- 396 OWL classes
-- 837 OWL properties (836 namespace-level + 1 global annotation)
-- 1432 named individuals
+Counts are from [`src/counts.rs`](src/counts.rs), the single source of truth.
+
+- 34 namespaces in dependency order
+- 474 OWL classes
+- 948 OWL properties (947 namespace-level + 1 global annotation)
+- 3601 named individuals
 - Seven serialization formats: JSON-LD 1.1, Turtle 1.1, N-Triples, OWL 2 RDF/XML, JSON Schema (Draft 2020-12), SHACL Shapes, EBNF
 
 ## Usage
@@ -22,8 +24,8 @@ published Rust trait library, see
 use uor_ontology::{Ontology, iris};
 
 let ontology = Ontology::full();
-assert_eq!(ontology.namespaces.len(), 33);
-assert_eq!(ontology.class_count(), 234);
+assert_eq!(ontology.namespaces.len(), 34);
+assert_eq!(ontology.class_count(), 474);
 
 // Look up a class by IRI
 let address = ontology.find_class("https://uor.foundation/u/Address");
@@ -45,4 +47,4 @@ let turtle = uor_ontology::serializer::turtle::to_turtle(ontology);
 
 ## License
 
-MIT — see [LICENSE](https://github.com/UOR-Foundation/UOR-Framework/blob/main/LICENSE).
+MIT — see [LICENSE](https://github.com/UOR-Foundation/uor-framework/blob/main/LICENSE).

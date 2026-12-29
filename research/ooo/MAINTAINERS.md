@@ -1,6 +1,10 @@
 # Maintainer and contributor evidence
 
-**Repository:** `UOR-Foundation/ooo`  
+**Repository:** formerly `UOR-Foundation/ooo`. Folded into
+[UOR-Foundation/uor-framework](https://github.com/UOR-Foundation/uor-framework) in
+December 2026; the source is archived read-only at
+[The-UOR-Foundation-Archive/ooo](https://github.com/The-UOR-Foundation-Archive/ooo). The
+current record for this repository is the [root MAINTAINERS.md](../../MAINTAINERS.md).  
 **Evidence date:** 2026-11-24  
 **Status:** Documentary evidence, not a permission or appointment.
 

@@ -1,6 +1,10 @@
 # Maintainer and contributor evidence
 
-**Repository:** `UOR-Foundation/f1`  
+**Repository:** formerly `UOR-Foundation/f1`. Folded into
+[UOR-Foundation/uor-framework](https://github.com/UOR-Foundation/uor-framework) in
+December 2026; the source is archived read-only at
+[The-UOR-Foundation-Archive/f1](https://github.com/The-UOR-Foundation-Archive/f1). The
+current record for this repository is the [root MAINTAINERS.md](../../MAINTAINERS.md).  
 **Observed classification:** Tier 4 (experimental)  
 **Evidence date:** 2026-11-24  
 **Authority:** Evidence record only; no access or appointment is granted.

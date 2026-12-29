@@ -6,20 +6,21 @@ Rust workspace encoding the UOR Foundation ontology as typed data structures, a 
 
 ## Authoritative source
 
-The authoritative source for `uor-foundation` is the project wiki: <https://github.com/UOR-Foundation/UOR-Framework/wiki>. Consult it for canonical definitions, design rationale, and ontology semantics; treat it as the source of truth when wiki content and other docs disagree.
+The authoritative source for `uor-foundation` is the project wiki: <https://github.com/UOR-Foundation/uor-framework/wiki>. Consult it for canonical definitions, design rationale, and ontology semantics; treat it as the source of truth when wiki content and other docs disagree.
 
-The wiki specifies **Prism** as the *standard library* (ADR-031), realized as a façade crate `prism` (sibling-repo `[UOR-Foundation/Prism]`) that re-exports `uor-foundation`'s architecture surface plus four standard-library Layer-3 sub-crates (`prism-numerics`, `prism-crypto`, `prism-tensor`, `prism-fhe`). This `UOR-Framework` repository hosts the architecture: the wiki (the normative specification) and the `uor-foundation` Rust crates (the architecture's Rust implementation, including `uor-foundation-sdk` and `uor-foundation-verify`). The `Prism` repository hosts the standard library; `prism-verify` (the wiki's replay surface) lives there too. This repo's responsibility for ADR-031 is to expose every symbol the façade re-exports as `pub` on `uor-foundation` / `uor-foundation-sdk`. When evolving the implementation toward the wiki, prefer making `uor-foundation` *scalable along the wiki's substitution axes* (ADR-030 generalized the third axis from `Hasher` to `AxisTuple`) over cosmetic crate-renaming.
+The wiki specifies **Prism** as the *standard library* (ADR-031), realized as a façade crate `prism` (published as `uor-prism` from the sibling repo [`UOR-Foundation/prism`](https://github.com/UOR-Foundation/prism)) that re-exports `uor-foundation`'s architecture surface plus four standard-library Layer-3 sub-crates (`prism-numerics`, `prism-crypto`, `prism-tensor`, `prism-fhe`). This `uor-framework` repository hosts the architecture: the wiki (the normative specification) and the `uor-foundation` Rust crates (the architecture's Rust implementation, including `uor-foundation-sdk` and `uor-foundation-verify`). The `prism` repository hosts the standard library; `prism-verify` (the wiki's replay surface) lives there too. This repo's responsibility for ADR-031 is to expose every symbol the façade re-exports as `pub` on `uor-foundation` / `uor-foundation-sdk`. When evolving the implementation toward the wiki, prefer making `uor-foundation` *scalable along the wiki's substitution axes* (ADR-030 generalized the third axis from `Hasher` to `AxisTuple`) over cosmetic crate-renaming.
 
 ## Substitution axes (wiki §2 + ADR-007 + ADR-018)
 
-The wiki names four substitution parameters the application author selects against (three substitution axes + one resolver-tuple substrate parameter per ADR-036):
+The wiki names five substitution parameters the application author selects against (three substitution axes, the resolver-tuple substrate parameter of ADR-036, and the typed commitment of ADR-048):
 
 | Parameter | Trait (in `uor-foundation`) | What the application varies |
 |---|---|---|
 | `HostTypes` | `pub trait HostTypes` ([foundation/src/lib.rs](foundation/src/lib.rs)) | Host-environment representations: `Decimal`, `HostString`, `WitnessBytes`. Default impl: `DefaultHostTypes`. |
-| `HostBounds` | `pub trait HostBounds` ([foundation/src/lib.rs](foundation/src/lib.rs)) | Every capacity bound that varies along the principal data path (wiki ADR-018): fingerprint output width range, trace event-count ceiling, algebraic-level bit-width ceiling. Default impl: `DefaultHostBounds` (16/32/256/64). |
+| `HostBounds` | `pub trait HostBounds` ([foundation/src/lib.rs](foundation/src/lib.rs)) | Every capacity bound that varies along the principal data path (wiki ADR-018): fingerprint output width range, trace event-count ceiling, algebraic-level bit-width ceiling and the structural-count bounds (14 associated consts). No default impl: ADR-060 removed `DefaultHostBounds` in 0.5.0, so every application declares its own. |
 | `AxisTuple` | `pub trait AxisTuple` ([foundation/src/pipeline.rs](foundation/src/pipeline.rs)) — formerly `Hasher`, generalized per ADR-030 | Substrate-extension axes selected by the application. The 1-tuple `(HashAxis<MyHasher>,)` (foundation-built [`HashAxis<H>`](foundation/src/enforcement.rs) adapter) reproduces the legacy single-Hasher behavior; multi-tuple forms `(HashAxis<H>, MyTensorAxis, MyFheAxis)` add user-declared substrate axes via the [`axis!`](uor-foundation-sdk/src/lib.rs) SDK macro. The legacy `pub trait Hasher<const FP_MAX: usize = 32>` ([foundation/src/enforcement.rs](foundation/src/enforcement.rs)) stays in this release as the content-addressing-at-mint-time concept (TC-05); per ADR-031 it relocates to `prism-crypto` as `HashAxis` in a future major. |
 | `ResolverTuple` (4th model-declaration parameter per ADR-036) | `pub trait ResolverTuple` ([foundation/src/pipeline.rs](foundation/src/pipeline.rs)) | Application-provided per-value content for the eight resolver-bound ψ-Term variants (ADR-035): Nerve, ChainComplex, HomologyGroups, CochainComplex, CohomologyGroups, PostnikovTower, HomotopyGroups, KInvariants. Default impl: `NullResolverTuple` (every accessor returns a Null* resolver whose `resolve` emits `RESOLVER_ABSENT`). Custom impls via the [`resolver!`](uor-foundation-sdk/src/lib.rs) SDK macro. The eight per-category traits (`NerveResolver<H: Hasher>`, etc.) and eight marker traits (`HasNerveResolver<H>`, etc.) carry the typed accessor surface; `MAX_RESOLVER_TUPLE_ARITY = 16` caps the per-application tuple width. |
+| `TypedCommitment` (5th model-declaration parameter per ADR-048) | `pub trait TypedCommitment` ([foundation/src/pipeline.rs](foundation/src/pipeline.rs)) | The model's cost-model commitment, evaluated on the route's κ-label after resolution. Default: `EmptyCommitment`. |
 
 ### How `HostBounds` flows through the type system (stable Rust 1.83)
 
@@ -29,11 +30,12 @@ The carriers:
 
 | Type | Const-generic | Default | Sourced from |
 |---|---|---|---|
-| `Hasher<const FP_MAX: usize = 32>` | fingerprint output buffer width | 32 | `<DefaultHostBounds as HostBounds>::FINGERPRINT_MAX_BYTES` |
+| `Hasher<const FP_MAX: usize = 32>` | fingerprint output buffer width | 32 | `<MyBounds as HostBounds>::FINGERPRINT_MAX_BYTES` |
 | `ContentFingerprint<const FP_MAX: usize = 32>` | inline fingerprint buffer width | 32 | same |
-| `Trace<const TR_MAX: usize = 256>` | inline event-count ceiling | 256 | `<DefaultHostBounds as HostBounds>::TRACE_MAX_EVENTS` |
+| `Trace<const TR_MAX: usize = 256, const FP_MAX: usize = 32>` | inline event-count ceiling, fingerprint width | 256, 32 | `<MyBounds as HostBounds>::TRACE_MAX_EVENTS`, `FINGERPRINT_MAX_BYTES` |
+| `Grounded<'a, T, const INLINE_BYTES: usize, const FP_MAX: usize = 32, Tag = T>`, `Term<'a, INLINE_BYTES>`, `TermValue<'a, INLINE_BYTES>` | inline value-carrier width (ADR-060) | none | `pipeline::carrier_inline_bytes::<MyBounds>()` |
 
-Applications using `DefaultHostBounds` reach these types under their default const-generic and never write turbofish. Applications selecting a different `HostBounds` impl write e.g. `ContentFingerprint::<64>` or `Trace::<1024>` and the type system propagates. Capacity-bearing functions (`Derivation::replay`, `replay::certify_from_trace`, `unit_address_from_buffer`, the `__test_helpers::trace_*` ctors) carry the matching const-generic on the function itself; type-annotated bindings or turbofish populate the parameter from the application's `HostBounds`.
+Applications whose bounds match the defaults (32-byte fingerprints, 256 trace events) never write turbofish for those two. Applications with other bounds write e.g. `ContentFingerprint::<64>` or `Trace::<1024>` and the type system propagates. Capacity-bearing functions (`Derivation::replay`, `replay::certify_from_trace`, `unit_address_from_buffer`, the `__test_helpers::trace_*` ctors) carry the matching const-generic on the function itself; type-annotated bindings or turbofish populate the parameter from the application's `HostBounds`.
 
 `TRACE_REPLAY_FORMAT_VERSION` stays foundation-fixed (wiki ADR-018 carve-out for wire-format identifiers — cross-implementation interop requires a single shared value).
 
@@ -55,19 +57,23 @@ Initiality and uniqueness of the catamorphism hold *within each fixed choice of 
 
 ## `PrismModel` — the application author's typed iso (wiki ADR-020 + ADR-022)
 
-[`pipeline::PrismModel`](foundation/src/pipeline.rs) codifies the application author's typed-iso contract. ADR-022 D4 parameterizes the trait over the three substitution axes (the H-indexed family of carriers, ADR-019 Consequences):
+[`pipeline::PrismModel`](foundation/src/pipeline.rs) codifies the application author's typed-iso contract. ADR-022 D4 parameterizes the trait over the three substitution axes (the H-indexed family of carriers, ADR-019 Consequences); ADR-036, ADR-048 and ADR-060 added the resolver tuple, the commitment and the carrier widths:
 
 ```rust
-pub trait PrismModel<H, B, A>: __sdk_seal::Sealed
+pub trait PrismModel<'a, H, B, A, const INLINE_BYTES: usize, const FP_MAX: usize,
+                     R = NullResolverTuple, C = EmptyCommitment>: __sdk_seal::Sealed
 where
     H: HostTypes,
     B: HostBounds,
-    A: Hasher,
+    A: AxisTuple<INLINE_BYTES, FP_MAX> + Hasher<FP_MAX>,
+    R: ResolverTuple,
+    C: TypedCommitment,
 {
-    type Input: ConstrainedTypeShape;
-    type Output: ConstrainedTypeShape + GroundedShape;
-    type Route: FoundationClosed;
-    fn forward(input: Self::Input) -> Result<Grounded<Self::Output>, PipelineFailure>;
+    type Input: ConstrainedTypeShape + IntoBindingValue<'a>;
+    type Output: ConstrainedTypeShape + GroundedShape + IntoBindingValue<'a>;
+    type Route: FoundationClosed<INLINE_BYTES>;
+    fn forward(input: Self::Input)
+        -> Result<Grounded<'a, Self::Output, INLINE_BYTES, FP_MAX>, PipelineFailure>;
 }
 ```
 
@@ -75,9 +81,9 @@ where
 
 ADR-022 D1: the seal is [`pipeline::__sdk_seal::Sealed`](foundation/src/pipeline.rs) — `#[doc(hidden)] pub mod __sdk_seal { pub trait Sealed {} }`. The doc-hidden naming-convention pair is the ecosystem-standard idiom for cross-crate-extensible-but-controlled traits; the [`prism_model!`](uor-foundation-sdk/src/lib.rs) macro from `uor-foundation-sdk` emits `impl __sdk_seal::Sealed for <Model>`, `impl __sdk_seal::Sealed for <RouteWitness>`, `impl FoundationClosed for <RouteWitness>`, and `impl PrismModel<H, B, A> for <Model>` together. Foundation sanctions the identity-route impl on `ConstrainedTypeInput` directly; non-trivial routes go through the macro.
 
-ADR-022 D5: [`pipeline::run_route<H, B, A, M>(input)`](foundation/src/pipeline.rs) is the canonical catamorphism call-site. It reads the route's term arena via `<M::Route as FoundationClosed>::arena_slice()`, builds a `Validated<CompileUnit, FinalPhase>` from it (using the application's `<B as HostBounds>::WITT_LEVEL_MAX_BITS` to derive the Witt-level ceiling), and dispatches to `pipeline::run`. The macro-emitted `forward` body is exactly `run_route::<H, B, A, Self>(input)`. The lower-level [`pipeline::run`](foundation/src/pipeline.rs) remains for callers (test harnesses, conformance suites, alternative SDK surfaces) that construct the `CompileUnit` themselves.
+ADR-022 D5: [`pipeline::run_route<'a, H, B, A, M, R, C, INLINE_BYTES, FP_MAX>(input, &resolvers, &commitment)`](foundation/src/pipeline.rs) is the canonical catamorphism call-site. It reads the route's term arena via `<M::Route as FoundationClosed>::arena_slice()`, builds a `Validated<CompileUnit, FinalPhase>` from it (using the application's `<B as HostBounds>::WITT_LEVEL_MAX_BITS` to derive the Witt-level ceiling), and dispatches to `pipeline::run`. The macro-emitted `forward` body delegates to `run_route`. The lower-level [`pipeline::run`](foundation/src/pipeline.rs) remains for callers (test harnesses, conformance suites, alternative SDK surfaces) that construct the `CompileUnit` themselves.
 
-ADR-022 D2: [`enforcement::TermArena<CAP>::from_slice`](foundation/src/enforcement.rs) is the const constructor the macro can emit (`const ROUTE: TermArena<CAP> = TermArena::from_slice(ROUTE_SLICE)`); on stable Rust where every `Route` is required to expose its term tree as a `&'static [Term]` slice, the macro emits `const ROUTE_TERMS_FOR_<MODEL>: &'static [Term] = &[…]` and the route witness's `FoundationClosed::arena_slice()` returns it. Either form is fully `const` and the catamorphism is monomorphized at the application's compile time.
+ADR-022 D2: [`enforcement::TermArena<'a, INLINE_BYTES, CAP>::from_slice`](foundation/src/enforcement.rs) is the const constructor the macro can emit; on stable Rust where every `Route` is required to expose its term tree as a `&'static [Term]` slice, the macro emits `const ROUTE_TERMS_FOR_<MODEL>: &'static [Term] = &[…]` and the route witness's `FoundationClosed::arena_slice()` returns it. Either form is fully `const` and the catamorphism is monomorphized at the application's compile time.
 
 ADR-022 D3: [`uor-foundation-sdk::prism_model!`](uor-foundation-sdk/src/lib.rs) accepts the closure-bodied form the wiki specifies as the maximally-Rust-native syntax:
 
@@ -85,7 +91,7 @@ ADR-022 D3: [`uor-foundation-sdk::prism_model!`](uor-foundation-sdk/src/lib.rs) 
 prism_model! {
     pub struct MyModel;
     pub struct MyRoute;
-    impl PrismModel<DefaultHostTypes, DefaultHostBounds, MyHasher> for MyModel {
+    impl PrismModel<DefaultHostTypes, MyBounds, MyHasher> for MyModel {
         type Input  = ConstrainedTypeInput;
         type Output = ConstrainedTypeInput;
         type Route  = MyRoute;
@@ -112,26 +118,25 @@ The body is consumed at macro time and never executes as Rust at runtime; the ma
 
 ## `IntoBindingValue` — runtime input flow (wiki ADR-023)
 
-ADR-023 closes the architectural gap ADR-022 left open: how does an `M::Input` value supplied at runtime flow into the `CompileUnit` binding table? Foundation declares [`pipeline::IntoBindingValue`](foundation/src/pipeline.rs) as the trait every `M::Input` MUST implement. `pipeline::run_route` calls `into_binding_bytes` to fill a stack buffer (sized by the foundation-fixed [`pipeline::ROUTE_INPUT_BUFFER_BYTES`](foundation/src/pipeline.rs) ceiling), hashes the result through the application's selected `Hasher`, and constructs a transient `Binding` for the route's input slot (`Term::Variable { name_index: 0 }` per ADR-022 D3 G2).
+ADR-023 closes the architectural gap ADR-022 left open: how does an `M::Input` value supplied at runtime flow into the `CompileUnit` binding table? Foundation declares [`pipeline::IntoBindingValue`](foundation/src/pipeline.rs) as the trait every `M::Input` MUST implement. `pipeline::run_route` calls `as_binding_value` to get a source-polymorphic carrier (ADR-060), folds it chunk by chunk through the application's selected `Hasher`, and constructs a transient `Binding` for the route's input slot (`Term::Variable { name_index: 0 }` per ADR-022 D3 G2).
 
 The trait surface:
 
 ```rust
-pub trait IntoBindingValue: ConstrainedTypeShape + __sdk_seal::Sealed {
-    const MAX_BYTES: usize;
-    fn into_binding_bytes(&self, out: &mut [u8]) -> Result<usize, ShapeViolation>;
+pub trait IntoBindingValue<'a>: ConstrainedTypeShape + __sdk_seal::Sealed {
+    fn as_binding_value<const INLINE_BYTES: usize>(&self) -> TermValue<'a, INLINE_BYTES>;
 }
 ```
 
 - The seal supertrait is the same `__sdk_seal::Sealed` that gates `FoundationClosed` and `PrismModel` (ADR-022 D1) — only foundation and the SDK shape macros emit impls.
-- Foundation sanctions the identity-route impl on `ConstrainedTypeInput` directly (`MAX_BYTES = 0`, `into_binding_bytes` returns `Ok(0)`).
+- Foundation sanctions the identity-route impl on `ConstrainedTypeInput` directly.
 - The SDK shape macros (`product_shape!`, `coproduct_shape!`, `cartesian_product_shape!`) emit the `IntoBindingValue` impl alongside the `ConstrainedTypeShape` impl, so application authors using shape macros write nothing.
 
-`PrismModel::Input` carries the bound: `type Input: ConstrainedTypeShape + IntoBindingValue`. ADR-018's substitution-axis discipline carries through here too — `ROUTE_INPUT_BUFFER_BYTES` is the stable-Rust 1.83 equivalent of nightly's `[u8; <T as IntoBindingValue>::MAX_BYTES]` form: stable Rust cannot size a buffer with a generic associated constant (that requires `generic_const_exprs`), so the foundation-fixed ceiling caps the stack buffer; inputs declaring `MAX_BYTES > ROUTE_INPUT_BUFFER_BYTES` are rejected at runtime by `run_route`.
+`PrismModel::Input` carries the bound: `type Input: ConstrainedTypeShape + IntoBindingValue<'a>`. There is no input byte-width ceiling: ADR-060 removed `ROUTE_INPUT_BUFFER_BYTES` and `MAX_BYTES`. The carrier is `Inline` for values within the derived inline width, `Borrowed` for larger in-memory values, or `Stream` for unbounded sources.
 
 ## Catamorphism evaluation + Output payload (wiki ADR-027 + ADR-028 + ADR-029)
 
-The catamorphism `pipeline::run` actually evaluates the route's Term tree (ADR-029) — not just validates the CompileUnit metadata. [`pipeline::evaluate_term_tree`](foundation/src/pipeline.rs) walks the arena per the per-variant fold-rules and produces a `TermValue` (fixed-capacity byte buffer, ceiling [`pipeline::TERM_VALUE_MAX_BYTES`](foundation/src/pipeline.rs) = 4096 — sized to the max of `ROUTE_INPUT_BUFFER_BYTES` and `ROUTE_OUTPUT_BUFFER_BYTES` so a `TermValue` carries either an input-shaped value (ADR-023) or an evaluation result (ADR-028) without truncation). `pipeline::run_route` calls the evaluator, populates the `Grounded`'s output payload (ADR-028), and returns. The `Grounded<T>` carrier exposes [`output_bytes()`](foundation/src/enforcement.rs); the output buffer ceiling is [`pipeline::ROUTE_OUTPUT_BUFFER_BYTES`](foundation/src/pipeline.rs) = 4096 (parallel to the input ceiling from ADR-023).
+The catamorphism `pipeline::run` actually evaluates the route's Term tree (ADR-029) — not just validates the CompileUnit metadata. [`pipeline::evaluate_term_tree`](foundation/src/pipeline.rs) walks the arena per the per-variant fold-rules and produces a [`TermValue<'a, INLINE_BYTES>`](foundation/src/pipeline.rs), the `Inline` / `Borrowed` / `Stream` carrier of ADR-060, which holds either an input-shaped value (ADR-023) or an evaluation result (ADR-028) with no fixed byte ceiling. `pipeline::run_route` calls the evaluator, populates the `Grounded`'s output payload (ADR-028), and returns. The `Grounded` carrier exposes [`output_bytes()`](foundation/src/enforcement.rs).
 
 `PrismModel::Output` is bound by `ConstrainedTypeShape + GroundedShape + IntoBindingValue`. `GroundedShape` is now sealed via the same `__sdk_seal::Sealed` supertrait foundation uses for `FoundationClosed`, `PrismModel`, and `IntoBindingValue` (ADR-027). The [`output_shape!`](uor-foundation-sdk/src/lib.rs) SDK macro is the sanctioned construction path: applications declaring custom Output shapes invoke it; the macro emits `__sdk_seal::Sealed`, `GroundedShape`, `IntoBindingValue`, and `ConstrainedTypeShape` together. The foundation-sanctioned identity output `ConstrainedTypeInput` retains its direct impl.
 
@@ -169,14 +174,19 @@ The normative round-trip property is exercised by [`uor-foundation-verify/tests/
 | `uor-ontology` | `spec/` | no | Ontology source of truth (classes, properties, individuals, serializers) |
 | `uor-codegen` | `codegen/` | no | Ontology-to-Rust trait generator |
 | `uor-foundation` | `foundation/` | **crates.io** | Generated `#![no_std]` trait library — never edit manually |
-| `uor-foundation-sdk` | `uor-foundation-sdk/` | **crates.io** (pending first release) | Procedural-macro ergonomics (`product_shape!`, `coproduct_shape!`, `cartesian_product_shape!`) for composing `ConstrainedTypeShape` operands — emitted by `uor-crate` from `codegen/src/sdk_macros.rs`. |
-| `uor-foundation-verify` | `uor-foundation-verify/` | **crates.io** (pending) | Trace-replay verifier — thin façade re-exporting `certify_from_trace`, `Certified`, the wire-format types, and the `HostBounds` substitution axis. Wiki name: `prism-verify`. |
+| `uor-foundation-sdk` | `uor-foundation-sdk/` | **crates.io** | Procedural macros: shape composition (`product_shape!`, `coproduct_shape!`, `cartesian_product_shape!`, `partition_product!`, `partition_coproduct!`, `output_shape!`, `register_shape!`) and model declaration (`prism_model!`, `verb!`, `use_verbs!`, `axis!`, `resolver!`) — emitted by `uor-crate` from `codegen/src/sdk_macros.rs`. |
+| `uor-foundation-verify` | `uor-foundation-verify/` | not published by the release workflow | Trace-replay verifier — thin façade re-exporting `certify_from_trace`, `Certified`, the wire-format types, and the `HostBounds` substitution axis. Wiki name: `prism-verify`. |
 | `uor-conformance` | `conformance/` | no | Conformance suite (OWL, SHACL, RDF, Rust API, docs, website) — check count in `spec/src/counts.rs` |
 | `uor-docs` | `docs/` | no | Documentation generator |
 | `uor-website` | `website/` | no | Static site generator |
 | `uor-lean-codegen` | `lean-codegen/` | no | Ontology-to-Lean 4 structure generator |
 | `uor-clients` | `clients/` | no | CLI binaries: `uor-build`, `uor-crate`, `uor-lean`, `uor-docs`, `uor-website`, `uor-conformance` |
 | `cargo-uor` | `cargo-uor/` | no | Cargo subcommand binary for UOR tooling |
+| `uor-foundation-test-helpers` | `uor-foundation-test-helpers/` | no | Test-only constructors for crate-internal foundation values |
+| `uor-xtask` | `xtask/` | no | `cargo xtask` tasks, such as the ψ-leakage check |
+| `uor-consumer-smoke` | `examples/consumer-smoke/` | no | Cross-crate consumer smoke test |
+
+Outside the Cargo workspace: `tools/project-hub-engine/` (Python snapshot tool and the Gate 4 conformance matrix, checked by `.github/workflows/conformance.yml`), `profiles/uor-jcs-nfc/`, `research/f1/` and `research/ooo/` (folded repositories with their own workflows).
 
 ## Critical rules
 
@@ -187,7 +197,7 @@ The normative round-trip property is exercised by [`uor-foundation-verify/tests/
 - **Every crate denies:** `clippy::unwrap_used`, `clippy::expect_used`, `clippy::panic`, `missing_docs`, `clippy::missing_errors_doc`.
 - **Formatting is enforced.** CI runs `cargo fmt --check`.
 - **The conformance suite must pass.** `cargo run --bin uor-conformance` — zero failures allowed (check count in `spec/src/counts.rs`).
-- **No `unsafe` code.** The `uor-foundation` crate is `#![no_std]` with zero dependencies.
+- **No `unsafe` code.** The `uor-foundation` crate is `#![no_std]` with one dependency, `libm`.
 - **Bracket-escape doc comments.** Use `normalize_comment()` to prevent rustdoc intra-doc link warnings on `[text]` in comments.
 
 ## Build commands
@@ -208,7 +218,7 @@ Docs/website/conformance binaries accept `PUBLIC_BASE_PATH` env var for URL pref
 
 ## CI pipeline (in order)
 
-`cargo fmt --check` → `cargo clippy` → `cargo test` → `cargo run --bin uor-crate` → `git diff --exit-code foundation/src/ uor-foundation-sdk/src/` → `cargo check -p uor-foundation --no-default-features` → `cargo publish --dry-run` (uor-foundation + uor-foundation-sdk) → `uor-lean` → `git diff --exit-code lean4/` → `uor-build` → `uor-docs` → `uor-website` → `uor-conformance` → deploy pages
+`cargo fmt --check` → `cargo clippy` → `cargo test` → consumer smoke (`uor-consumer-smoke`) → `cargo run --bin uor-crate` → `git diff --exit-code foundation/src/ uor-foundation-sdk/src/` → `uor-foundation` builds (bare-metal `no_std`, `alloc`, all features) → `cargo check -p uor-foundation --no-default-features` → `cargo xtask check-psi` → `cargo publish --dry-run` (uor-foundation + uor-foundation-sdk) → `uor-lean` → `git diff --exit-code lean4/` → `lake build` → `uor-build` → `uor-docs` → `git diff --exit-code docs/DEVELOPER_REFERENCE.md` → `uor-website` → `uor-conformance` → deploy pages
 
 ## Ontology architecture
 
@@ -216,14 +226,14 @@ Counts below are mirrored from `spec/src/counts.rs`, which is the single source 
 
 - **34 namespaces**, assembly order: `u → schema → op → query → resolver → type → partition → foundation → observable → carry → homology → cohomology → proof → derivation → trace → cert → morphism → state → reduction → convergence → division → interaction → monoidal → operad → effect → predicate → parallel → stream → failure → linear → recursion → region → boundary → conformance`
 - **Space classification:** Kernel (17: `u`, `schema`, `op`, `carry`, `reduction`, `convergence`, `division`, `monoidal`, `operad`, `effect`, `predicate`, `parallel`, `stream`, `failure`, `linear`, `recursion`, `region`), Bridge (14: `query`, `resolver`, `partition`, `foundation`, `observable`, `homology`, `cohomology`, `proof`, `derivation`, `trace`, `cert`, `interaction`, `boundary`, `conformance`), User (`type`, `morphism`, `state`)
-- **471 classes** → 452 traits + 19 enum classes (includes WittLevel newtype struct)
-- **948 properties** → 911 trait methods (generic over `P: Primitives`)
-- **3559 named individuals** → 3546 constant modules
+- **474 classes** → one trait each, except the 19 enum classes (includes WittLevel newtype struct)
+- **948 properties** → 911 trait methods (generic over `H: HostTypes`)
+- **3601 named individuals** → 3541 constant modules
 - **19 enum classes:** `AchievabilityStatus`, `ComplexityClass`, `ExecutionPolicyKind`, `GeometricCharacter`, `GroundingPhase`, `MeasurementUnit`, `MetricAxis`, `PartitionComponent`, `PhaseBoundaryType`, `ProofStrategy`, `QuantifierKind`, `RewriteRule`, `SessionBoundaryType`, `TriadProjection`, `ValidityScopeKind`, `VarianceAnnotation`, `VerificationDomain`, `ViolationKind`, `WittLevel`
 
 ## Code generation patterns
 
-- All traits are generic over `P: Primitives` (no hardcoded XSD types)
+- All traits are generic over `H: HostTypes` (no hardcoded XSD types)
 - Enum classes are detected by `detect_vocabulary_enum()` and skip trait generation; WittLevel is a struct (not enum) but also skips trait generation
 - `object_property_enum_override()` maps ObjectProperties to enum/struct return types (delegates to `enum_class_names()`)
 - Multi-value IriRef properties on individuals → `&[&str]` slices via `BTreeMap` grouping
@@ -233,7 +243,7 @@ Counts below are mirrored from `spec/src/counts.rs`, which is the single source 
 
 ## Lean 4 code generation patterns
 
-- All structures are parametric over `(P : Primitives)` — mirrors the Rust `<P: Primitives>` generic
+- All structures are parametric over `(P : Primitives)` — the Lean counterpart of the Rust `<H: HostTypes>` generic
 - OWL classes → `structure` (not `class`); only `Primitives` uses `class` (genuine typeclass)
 - Enum classes → `inductive` with `deriving DecidableEq, Repr, BEq, Hashable, Inhabited`
 - WittLevel → `structure` (open-world, not `inductive`)
@@ -278,7 +288,7 @@ See `RELEASING.md`. Summary: bump version in root `Cargo.toml`, regenerate, comm
 
 ## Toolchain
 
-- Rust stable (edition 2021, MSRV 1.81 — bumped from 1.70 in v0.2.2 Tier 5 to unlock `core::error::Error` on `no_std`)
+- Rust stable (edition 2021, MSRV 1.83, declared as `rust-version` in the root `Cargo.toml`)
 - Components: `rustfmt`, `clippy`
 - `clippy.toml`: `too-many-lines-threshold = 100`, `avoid-breaking-exported-api = false`
 - License: MIT
