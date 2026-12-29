@@ -8,6 +8,10 @@
 ## Ownership and authority
 
 - Foundation baseline: [Governance framework][foundation].
+- Default owner: [@afflom](https://github.com/afflom), under
+  [D16](https://github.com/UOR-Foundation/.github/blob/main/toc/decisions.md) of
+  the Foundation's decision log (2026-12-17). This is a default, not an accepted
+  appointment.
 - Authenticated organization Owner identity: **NOT_VERIFIED**.
 - Accepted repository Maintainer appointment: **NOT_ESTABLISHED**.
 - Existing `.github/CODEOWNERS` declares [@afflom](https://github.com/afflom).
