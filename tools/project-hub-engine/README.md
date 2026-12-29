@@ -80,7 +80,7 @@ No published uor-addr holds every row. The [conformance workflow](../../.github/
 
 ### Conformance status register
 
-[data/uor-conformance.yaml](data/uor-conformance.yaml) records the Gate 4 status of this suite as `conformance_status: red` or `green`. It is red. Green is a claim that every row held on the two implementations the file names, in the hosted run it links.
+[data/uor-conformance.yaml](data/uor-conformance.yaml) records the Gate 4 status of this suite as `conformance_status: red` or `green`. Green is a claim that every row held on the two implementations the file names, in the hosted run it links.
 
 ```sh
 python -m project_hub_engine.tests.conformance_status
