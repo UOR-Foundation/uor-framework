@@ -14,3 +14,15 @@ Normative UOR framework wiki and ontology implementation. Preserve the wiki's co
 - [Governance](../GOVERNANCE.md): applicable authority.
 - [Maintainer evidence](../MAINTAINERS.md): existing role evidence.
 - [Verification](../VERIFICATION.md): qualification boundaries.
+
+## Repository implementation boundaries
+
+- [Repository architecture and source boundaries](architecture/repository-boundaries.md).
+
+## Embedded architecture registers
+
+These are existing component entrypoints and retain their own local verification scope. They do not inherit root qualification.
+
+- [profiles/uor-jcs-nfc/ARCHITECTURE_INDEX.md](../profiles/uor-jcs-nfc/ARCHITECTURE_INDEX.md)
+- [research/f1/ARCHITECTURE_INDEX.md](../research/f1/ARCHITECTURE_INDEX.md)
+- [research/ooo/ARCHITECTURE_INDEX.md](../research/ooo/ARCHITECTURE_INDEX.md)
